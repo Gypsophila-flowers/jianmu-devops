@@ -6,13 +6,16 @@ import { IState as ISessionState } from '@/model/modules/session';
 import LoginVerify from '@/views/login/dialog.vue';
 import { AppContext } from 'vue';
 import { globalT as t } from '@/utils/i18n';
+
 /**
  * 加载业务模块路由
- * @param path
- * @param title
- * @param auth
- * @param layout
- * @param record
+ * 将指定目录下的路由模块文件合并为嵌套路由结构
+ * @param path 父级路由路径
+ * @param title 路由标题（用于页面title和面包屑）
+ * @param auth 是否需要认证才能访问
+ * @param layout 布局组件的动态导入Promise
+ * @param record 通过import.meta.globEager加载的路由模块记录
+ * @returns 返回完整的RouteRecordRaw路由配置对象
  */
 const loadModuleRoute = (
   path: string,
@@ -35,6 +38,13 @@ const loadModuleRoute = (
     },
   } as RouteRecordRaw;
 };
+
+/**
+ * 创建并配置Vue Router实例
+ * 包含路由定义、全局前置守卫（处理认证和页面标题）
+ * @param appContext Vue应用上下文，用于动态渲染登录弹窗
+ * @returns 返回配置完成的Router实例
+ */
 export default (appContext: AppContext) => {
   const router = createRouter({
     history: createWebHistory(),

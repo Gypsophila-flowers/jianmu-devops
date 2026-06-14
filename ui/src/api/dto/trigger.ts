@@ -73,12 +73,19 @@ export interface IWebhookParameterVo
     default?: string | number | boolean;
   }> {}
 
+/**
+ * Webhook认证信息值对象
+ */
 export interface IWebhookAuthVo
   extends Readonly<{
     token: string;
     value: string;
   }> {}
 
+/**
+ * Webhook参数完整值对象
+ * 包含参数列表、认证信息和匹配规则
+ */
 export interface IWebhookParamVo
   extends Readonly<{
     param: IWebhookParameterVo[];

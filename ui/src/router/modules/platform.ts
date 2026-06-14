@@ -1,5 +1,10 @@
 import { RouteLocationNormalizedLoaded, RouteRecordRaw } from 'vue-router';
 import { globalT as t } from '@/utils/i18n';
+
+/**
+ * 平台主布局下的路由配置
+ * 包含首页、组件库、Worker管理、节点库、项目组、密钥管理、项目导入/创建/编辑、流程模版等页面路由
+ */
 export default [
   // 首页
   {

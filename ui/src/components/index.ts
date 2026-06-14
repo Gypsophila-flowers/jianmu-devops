@@ -22,8 +22,16 @@ import JmMessage from './notice/message';
 import JmMessageBox from './notice/message-box';
 import JmInfiniteScroll from './infinite-scroll';
 
+/**
+ * 全局组件注册插件
+ * 通过app.use()安装时自动注册所有公共组件、指令和全局属性
+ */
 export default {
-  // app.use()触发install的调用
+  /**
+   * Vue插件安装方法
+   * 自动扫描组件目录，注册所有具名组件、全局指令和全局属性
+   * @param app Vue应用实例
+   */
   install: (app: App) => {
     // 动态加载组件
     Object.values(import.meta.globEager('./**/index.vue'))

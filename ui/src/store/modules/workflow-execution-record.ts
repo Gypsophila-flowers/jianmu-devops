@@ -18,6 +18,10 @@ export const namespace = 'workflow-execution-record';
 
 export default {
   namespaced: true,
+  /**
+   * 状态工厂函数
+   * 初始化流程执行记录详情的空状态
+   */
   state: () => {
     return {
       recordDetail: {
@@ -32,6 +36,12 @@ export default {
     };
   },
   mutations: {
+    /**
+     * 更新流程执行记录详情
+     * 将获取到的项目信息、所有执行记录、当前记录、DSL、任务记录等批量更新到state中
+     * @param state 当前模块状态
+     * @param param1 包含project、allRecords、record、recordDsl、taskRecords、nodeInfos的部分对象
+     */
     mutateRecordDetail(
       state: IState,
       {
@@ -58,12 +68,25 @@ export default {
       recordDetail.taskRecords = taskRecords;
       recordDetail.nodeInfos = nodeInfos;
     },
+    /**
+     * 更新导航栏的水平滚动位置
+     * 用于在执行记录列表中记住用户的滚动位置
+     * @param state 当前模块状态
+     * @param navScrollLeft 导航栏水平滚动偏移量（像素）
+     */
     mutateRecordDetailNavScrollLeft(state: IState, navScrollLeft) {
       const { recordDetail } = state;
       recordDetail.navScrollLeft = navScrollLeft;
     },
   },
   actions: {
+    /**
+     * 获取流程执行记录的完整详情
+     * 包括项目详情、全部执行记录、指定记录的DSL和任务实例列表
+     * 如果没有指定记录ID，则默认选择最新的一条记录
+     * @param param0 ActionContext
+     * @param param1 包含projectId（项目ID）和可选的workflowExecutionRecordId（执行记录ID）
+     */
     async fetchDetail(
       { commit }: ActionContext<IState, IRootState>,
       {

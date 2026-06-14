@@ -1,5 +1,9 @@
 import { RouteLocationNormalizedLoaded, RouteRecordRaw } from 'vue-router';
 
+/**
+ * 错误页面布局下的路由配置
+ * 包含浏览器版本不支持、HTTP状态错误、网络异常等错误页面路由
+ */
 export default [
   {
     name: 'browser-version-error',
