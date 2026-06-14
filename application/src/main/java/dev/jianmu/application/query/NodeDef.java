@@ -14,43 +14,72 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 节点定义
+ * <p>
+ * 属于application模块query包，表示流程节点的定义信息。
+ * 包含节点名称、描述、图标、归属信息、输入输出参数、结果文件、
+ * Shell节点配置（镜像和脚本）等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class NodeDef
- * @description 节点定义
- * @create 2021-09-04 11:59
  */
 @Getter
 @Builder
 @Slf4j
 public class NodeDef {
+    /** 节点名称 */
     private final String name;
+    /** 节点描述 */
     private final String description;
+    /** 节点图标 */
     private final String icon;
+    /** 归属者名称 */
     private final String ownerName;
+    /** 归属者类型 */
     private final String ownerType;
+    /** 归属者引用 */
     private final String ownerRef;
+    /** 创建者名称 */
     private final String creatorName;
+    /** 创建者引用 */
     private final String creatorRef;
+    /** 源码链接 */
     private final String sourceLink;
+    /** 文档链接 */
     private final String documentLink;
+    /** 节点类型 */
     private final String type;
+    /** Worker类型 */
     private final String workerType;
+    /** 输入参数列表 */
     @JsonIgnore
     private final List<NodeParameter> inputParameters;
+    /** 输出参数列表 */
     @JsonIgnore
     private final List<NodeParameter> outputParameters;
+    /** 结果文件路径 */
     @JsonIgnore
     private final String resultFile;
+    /** 节点规格定义 */
     @JsonIgnore
     private final String spec;
-    // Shell Node
-    // 镜像名称
+    /** Shell节点镜像名称 */
     @JsonIgnore
     private final String image;
-    // 命令列表
+    /** Shell节点命令列表 */
     @JsonIgnore
     private final List<String> script;
 
+    /**
+     * 匹配输出参数
+     * <p>
+     * 根据参数映射表匹配节点的输出参数，必填参数为空时抛出异常
+     * </p>
+     *
+     * @param parameterMap 参数映射表
+     * @return 匹配到的输出参数列表
+     * @throws OutputParamNotFoundException 当必填输出参数为空时抛出
+     */
     public List<NodeParameter> matchedOutputParameters(Map<String, Object> parameterMap) {
         var nodeParameters = new ArrayList<NodeParameter>();
         outputParameters.forEach(nodeParameter -> {
@@ -64,6 +93,12 @@ public class NodeDef {
         return nodeParameters;
     }
 
+    /**
+     * 将节点定义序列化为JSON字符串
+     *
+     * @return JSON字符串
+     * @throws RuntimeException 当序列化失败时抛出
+     */
     public String toJsonString() {
         var mapper = new ObjectMapper();
         try {

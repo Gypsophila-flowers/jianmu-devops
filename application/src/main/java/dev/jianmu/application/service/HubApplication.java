@@ -28,18 +28,28 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * @class HubApplication
- * @description HubApplication
+ * 节点Hub应用服务
+ * <p>
+ * 属于application模块service包，负责节点定义的注册中心管理。
+ * 核心功能包括：本地节点与Shell节点的添加、远程节点定义的同步与下载、
+ * 节点定义的查询与删除、节点定义版本的获取等。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-09-04 10:03
-*/
+ */
 @Service
 public class HubApplication {
+    /** 节点定义仓储实现 */
     private final NodeDefinitionRepositoryImpl nodeDefinitionRepository;
+    /** 节点定义版本仓储 */
     private final NodeDefinitionVersionRepository nodeDefinitionVersionRepository;
+    /** Shell节点仓储 */
     private final ShellNodeRepository shellNodeRepository;
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
+    /** 注册中心客户端 */
     private final RegistryClient registryClient;
+    /** Spring应用事件发布器 */
     private final ApplicationEventPublisher publisher;
 
     public HubApplication(
@@ -58,11 +68,23 @@ public class HubApplication {
         this.publisher = publisher;
     }
 
+    /**
+     * 批量添加Shell节点定义
+     *
+     * @param shellNodes Shell节点列表
+     */
     @Transactional
     public void addShellNodes(List<ShellNode> shellNodes) {
         this.shellNodeRepository.addAll(shellNodes);
     }
 
+    /**
+     * 添加本地节点定义
+     *
+     * @param name        节点名称
+     * @param description 节点描述
+     * @param dsl         节点DSL文本
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void addNode(String name, String description, String dsl) {
         var nodeDsl = NodeDsl.parseDsl(dsl);
@@ -128,6 +150,12 @@ public class HubApplication {
         this.nodeDefinitionVersionRepository.saveOrUpdate(version);
     }
 
+    /**
+     * 同步远程节点定义
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void syncNode(String ownerRef, String ref) {
         var node = this.downloadNodeDef(ownerRef + "/" + ref);
@@ -149,6 +177,12 @@ public class HubApplication {
         events.forEach(this.publisher::publishEvent);
     }
 
+    /**
+     * 删除节点定义及其所有版本
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void deleteNode(String ownerRef, String ref) {
         var versions = this.nodeDefinitionVersionRepository.findByOwnerRefAndRef(ownerRef, ref);
@@ -166,14 +200,36 @@ public class HubApplication {
         events.forEach(this.publisher::publishEvent);
     }
 
+    /**
+     * 根据ID查找节点定义
+     *
+     * @param id 节点定义ID
+     * @return 包含节点定义的Optional
+     */
     public Optional<NodeDefinition> findById(String id) {
         return this.nodeDefinitionRepository.findById(id);
     }
 
+    /**
+     * 分页查询节点定义
+     *
+     * @param pageNum  页码
+     * @param pageSize 每页大小
+     * @param ownerRef 节点所有者引用
+     * @param name     节点名称（模糊查询）
+     * @return 节点定义分页信息
+     */
     public PageInfo<NodeDefinition> findPage(int pageNum, int pageSize, String ownerRef, String name) {
         return this.nodeDefinitionRepository.findPage(pageNum, pageSize, ownerRef, name);
     }
 
+    /**
+     * 根据所有者引用和节点引用查找节点定义版本列表
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     * @return 节点定义版本列表
+     */
     public List<NodeDefinitionVersion> findByOwnerRefAndRef(String ownerRef, String ref) {
         return this.nodeDefinitionVersionRepository.findByOwnerRefAndRef(ownerRef, ref);
     }
@@ -293,6 +349,12 @@ public class HubApplication {
                 .build();
     }
 
+    /**
+     * 根据类型获取节点定义，若本地不存在则从远程下载
+     *
+     * @param type 节点类型字符串
+     * @return 节点定义对象
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public NodeDef getByType(String type) {
         if (type.startsWith("shell:")) {
@@ -328,11 +390,23 @@ public class HubApplication {
         return nodeDef;
     }
 
+    /**
+     * 根据类型集合批量获取节点定义
+     *
+     * @param types 节点类型字符串集合
+     * @return 节点定义列表
+     */
     public List<NodeDef> getByTypes(Set<String> types) {
         return types.stream().map(this::getByType)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 根据类型查找节点定义（仅从本地查找）
+     *
+     * @param type 节点类型字符串
+     * @return 节点定义对象
+     */
     public NodeDef findByType(String type) {
         if (type.startsWith("shell:")) {
             return this.findShellNodeDef(type);
@@ -363,11 +437,25 @@ public class HubApplication {
                 .build();
     }
 
+    /**
+     * 根据类型集合批量查找节点定义（仅从本地查找）
+     *
+     * @param types 节点类型字符串集合
+     * @return 节点定义列表
+     */
     public List<NodeDef> findByTypes(Set<String> types) {
         return types.stream().map(this::findByType)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 根据所有者引用、节点引用和版本查找节点定义版本
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     * @param version  版本号
+     * @return 包含节点定义版本的Optional
+     */
     public Optional<NodeDefinitionVersion> findByOwnerRefAndRefAndVersion(String ownerRef, String ref, String version) {
         return this.nodeDefinitionVersionRepository.findByOwnerRefAndRefAndVersion(ownerRef, ref, version);
     }

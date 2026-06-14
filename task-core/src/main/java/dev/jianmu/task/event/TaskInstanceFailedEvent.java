@@ -1,67 +1,133 @@
 package dev.jianmu.task.event;
 
 /**
- * @class TaskInstanceFailedEvent
- * @description 任务实例运行失败事件
+ * 任务实例运行失败事件，属于 task-core 模块。
+ * <p>
+ * 当任务实例在执行过程中失败后发布此事件，携带任务实例ID、任务定义Key、
+ * AsyncTask引用、触发ID和业务ID等关键信息。提供缓存任务和Volume任务
+ * 的判断方法，便于事件消费者区分不同类型的失败任务。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-04-06 16:08
-*/
+ */
 public class TaskInstanceFailedEvent extends BaseEvent {
+    /**
+     * 判断该失败事件是否来自缓存任务
+     *
+     * @return 如果是缓存任务返回true，否则返回false
+     */
     public boolean isCache() {
         return this.asyncTaskRef.equals("cache");
     }
 
+    /**
+     * 判断该失败事件是否来自Volume类型任务（start或end节点）
+     *
+     * @return 如果是Volume类型任务返回true，否则返回false
+     */
     public boolean isVolume() {
         return this.defKey.equals("start") || this.defKey.equals("end");
     }
 
+    /**
+     * 私有构造器，限制外部直接实例化，需通过 Builder 创建
+     */
     private TaskInstanceFailedEvent() {
     }
 
+    /**
+     * TaskInstanceFailedEvent 的构建器，用于创建事件实例。
+     * <p>
+     * 采用建造者模式，支持链式调用设置事件属性，最终通过 {@link #build()} 构建事件实例。
+     * </p>
+     */
     public static final class Builder {
-        // 任务实例ID
+        /** 任务实例ID */
         protected String taskInstanceId;
-        // 任务定义唯一Key
+        /** 任务定义Key */
         protected String defKey;
-        // 流程定义上下文中的AsyncTask唯一标识
+        /** AsyncTask唯一标识 */
         protected String asyncTaskRef;
-        // 外部触发ID，流程实例唯一
+        /** 外部触发ID */
         protected String triggerId;
-        // 外部业务ID, 必须唯一
+        /** 外部业务ID */
         protected String businessId;
 
+        /**
+         * 私有构造器，限制外部直接实例化
+         */
         private Builder() {
         }
 
+        /**
+         * 创建 TaskInstanceFailedEvent 构建器实例
+         *
+         * @return 新的构建器实例
+         */
         public static Builder aTaskInstanceFailedEvent() {
             return new Builder();
         }
 
+        /**
+         * 设置任务实例ID
+         *
+         * @param taskInstanceId 任务实例ID
+         * @return 当前构建器实例
+         */
         public Builder taskInstanceId(String taskInstanceId) {
             this.taskInstanceId = taskInstanceId;
             return this;
         }
 
+        /**
+         * 设置任务定义Key
+         *
+         * @param defKey 任务定义Key
+         * @return 当前构建器实例
+         */
         public Builder defKey(String defKey) {
             this.defKey = defKey;
             return this;
         }
 
+        /**
+         * 设置AsyncTask唯一标识
+         *
+         * @param asyncTaskRef AsyncTask唯一标识
+         * @return 当前构建器实例
+         */
         public Builder asyncTaskRef(String asyncTaskRef) {
             this.asyncTaskRef = asyncTaskRef;
             return this;
         }
 
+        /**
+         * 设置外部触发ID
+         *
+         * @param triggerId 外部触发ID
+         * @return 当前构建器实例
+         */
         public Builder triggerId(String triggerId) {
             this.triggerId = triggerId;
             return this;
         }
 
+        /**
+         * 设置外部业务ID
+         *
+         * @param businessId 外部业务ID
+         * @return 当前构建器实例
+         */
         public Builder businessId(String businessId) {
             this.businessId = businessId;
             return this;
         }
 
+        /**
+         * 构建 TaskInstanceFailedEvent 实例
+         *
+         * @return 构建完成的事件实例
+         */
         public TaskInstanceFailedEvent build() {
             TaskInstanceFailedEvent taskInstanceFailedEvent = new TaskInstanceFailedEvent();
             taskInstanceFailedEvent.defKey = this.defKey;

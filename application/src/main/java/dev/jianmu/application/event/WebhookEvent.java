@@ -7,16 +7,21 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * @class WebhookEvent
- * @description WebhookEvent
+ * Webhook触发事件
+ * <p>
+ * 属于application模块event包，表示Webhook触发器创建事件。
+ * 当项目触发类型为WEBHOOK时发布此事件，用于创建Webhook触发器。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-11-10 23:07
  */
 @Getter
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class WebhookEvent {
+    /** 项目ID */
     private String projectId;
+    /** Webhook配置对象 */
     private Webhook webhook;
 }

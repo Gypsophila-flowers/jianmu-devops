@@ -6,11 +6,19 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class StringTest
- * @description 字符串运算测试
+ * 字符串运算测试类。
+ * <p>
+ * 验证建木EL引擎对字符串类型运算的支持，包括：
+ * <ul>
+ *   <li>相等比较（==）：两个字符串内容相同</li>
+ *   <li>不等比较（!=）：字符串内容不同（大小写、空格差异）</li>
+ *   <li>字符串拼接（+）：两个字符串首尾连接</li>
+ * </ul>
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-01 12:38
-*/
+ */
 @DisplayName("字符串运算测试")
 public class StringTest {
 

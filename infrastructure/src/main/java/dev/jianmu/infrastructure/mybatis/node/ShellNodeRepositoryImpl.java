@@ -11,10 +11,13 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * @class ShellNodeRepositoryImpl
- * @description ShellNodeRepositoryImpl
+ * Shell 节点仓储实现类
+ * <p>
+ * 属于 infrastructure 模块 mybatis.node 子包，基于 MyBatis 实现 {@link ShellNodeRepository}。
+ * 提供 Shell 节点的批量新增和查询功能，使用 JSON 序列化存储节点数据。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-11-09 19:17
  */
 @Repository
 public class ShellNodeRepositoryImpl implements ShellNodeRepository {
@@ -25,6 +28,12 @@ public class ShellNodeRepositoryImpl implements ShellNodeRepository {
         this.shellNodeMapper = shellNodeMapper;
         this.mapper = mapper;
     }
+
+    /**
+     * 新增项目
+     * @param shellNodes
+     * @return 查询结果
+     */
 
     @Override
     public void addAll(List<ShellNode> shellNodes) {
@@ -38,6 +47,12 @@ public class ShellNodeRepositoryImpl implements ShellNodeRepository {
             this.shellNodeMapper.add(shellNode.getId(), s);
         });
     }
+
+    /**
+     * 新增项目
+     * @param id
+     * @return 查询结果
+     */
 
     @Override
     public Optional<ShellNode> findById(String id) {

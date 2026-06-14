@@ -8,10 +8,13 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 /**
- * @class TrashProjectRepositoryImpl
- * @description TrashProjectRepositoryImpl
+ * 回收站项目仓储实现类
+ * <p>
+ * 属于 infrastructure 模块 mybatis.project 子包，基于 MyBatis 实现 {@link TrashProjectRepository}。
+ * 管理已删除但未彻底清除的项目数据，支持恢复操作。
+ * </p>
+ *
  * @author Daihw
- * @create 2023/5/22 10:33 上午
  */
 @Repository
 public class TrashProjectRepositoryImpl implements TrashProjectRepository {
@@ -21,15 +24,33 @@ public class TrashProjectRepositoryImpl implements TrashProjectRepository {
         this.trashProjectMapper = trashProjectMapper;
     }
 
+    /**
+     * 新增项目
+     * @param project
+     * @return 查询结果
+     */
+
     @Override
     public void add(Project project) {
         this.trashProjectMapper.add(project);
     }
 
+    /**
+     * 新增项目
+     * @param workflowRef
+     * @return 查询结果
+     */
+
     @Override
     public void deleteByWorkflowRef(String workflowRef) {
         this.trashProjectMapper.deleteByWorkflowRef(workflowRef);
     }
+
+    /**
+     * 新增项目
+     * @param id
+     * @return 查询结果
+     */
 
     @Override
     public Optional<Project> findById(String id) {

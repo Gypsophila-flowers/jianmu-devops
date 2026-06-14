@@ -8,14 +8,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * @class ParameterApplication
- * @description 参数门面类
+ * 参数应用服务
+ * <p>
+ * 属于application模块service包，负责参数的批量查询功能。
+ * 提供根据参数ID集合批量查询参数的能力。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-04-07 16:53
-*/
+ */
 @Service
 public class ParameterApplication {
 
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
 
     public ParameterApplication(
@@ -24,6 +28,12 @@ public class ParameterApplication {
         this.parameterRepository = parameterRepository;
     }
 
+    /**
+     * 根据ID集合批量查询参数
+     *
+     * @param ids 参数ID集合
+     * @return 参数列表
+     */
     public List<Parameter> findParameters(Set<String> ids) {
         return this.parameterRepository.findByIds(ids);
     }

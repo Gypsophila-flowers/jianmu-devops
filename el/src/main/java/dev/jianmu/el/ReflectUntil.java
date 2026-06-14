@@ -9,13 +9,18 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * @class ReflectTool
- * @description 反射工具类
+ * 反射工具类，属于 el 模块。
+ * <p>
+ * 为表达式引擎提供反射调用能力，核心功能包括：
+ * 获取对象字段值、方法调用（支持参数类型自动转换）、方法匹配（支持继承和重载）、
+ * 类型兼容性判断（含自动装箱/拆箱）、基本类型与包装类型的互转，以及获取类的所有父类。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-02-20 22:05
-*/
+ */
 public class ReflectUntil {
 
+    /** 类型转换优先级列表，定义了BigDecimal参数向其他数值类型转换的尝试顺序 */
     private static final List<Class<?>> convertPriority = new ArrayList<>();
     static {
         convertPriority.add(Integer.class);
@@ -24,6 +29,7 @@ public class ReflectUntil {
         convertPriority.add(Double.class);
     }
 
+    /** 基本类型到包装类型的映射表，用于自动装箱操作 */
     private static final Map<Class<?>, Class<?>> primitiveWrapperMap = new HashMap<>();
 
     static {
@@ -38,6 +44,7 @@ public class ReflectUntil {
         primitiveWrapperMap.put(Void.TYPE, Void.TYPE);
     }
 
+    /** 包装类型到基本类型的映射表，用于自动拆箱操作 */
     private static final Map<Class<?>, Class<?>> wrapperPrimitiveMap = new HashMap<>();
 
     static {
@@ -50,6 +57,13 @@ public class ReflectUntil {
         }
     }
 
+    /**
+     * 通过反射获取对象的指定字段值。
+     *
+     * @param obj       目标对象
+     * @param fieldName 字段名
+     * @return 字段值，若字段不存在或访问失败则返回null
+     */
     public static Object getFieldValue(Object obj, String fieldName) {
         try {
             Class<?> clazz = obj.getClass();
@@ -62,7 +76,19 @@ public class ReflectUntil {
         }
     }
 
-    // TODO 当前的类型转换每次只转换一个参数类型，碰到多个参数类型需要转换的时候会有问题，后续需要反向匹配
+    /**
+     * 通过反射调用对象的指定方法，支持参数类型自动转换。
+     * <p>
+     * 当参数类型不直接匹配时，会按照 Integer、Long、Float、Double 的优先级顺序，
+     * 将 BigDecimal 类型的参数逐一尝试转换为对应类型，以寻找匹配的方法。
+     * </p>
+     *
+     * @param target 目标对象
+     * @param name   方法名
+     * @param args   方法参数列表
+     * @return 方法调用的返回值
+     * @throws RuntimeException 当找不到匹配的方法时抛出
+     */
     public static Object invokeMethod(final Object target, final String name, List<Object> args) {
         Class<?> clazz = target.getClass();
 
@@ -104,6 +130,14 @@ public class ReflectUntil {
         throw new RuntimeException("对象: " + target + " 不支持方法： " + name);
     }
 
+    /**
+     * 通过反射调用指定方法。
+     *
+     * @param method 要调用的方法
+     * @param target 目标对象
+     * @param args   方法参数
+     * @return 方法调用的返回值，若调用失败则返回null
+     */
     public static Object invokeMethod(Method method, Object target, Object... args) {
         try {
             method.setAccessible(true);
@@ -114,6 +148,19 @@ public class ReflectUntil {
         return null;
     }
 
+    /**
+     * 在指定类中查找与给定方法名和参数类型最匹配的方法。
+     * <p>
+     * 查找策略：先精确匹配参数类型，若无精确匹配则按类型距离选择最接近的兼容方法。
+     * 支持在当前类及其所有父类中查找。
+     * </p>
+     *
+     * @param clazz      目标类
+     * @param name       方法名
+     * @param paramTypes 参数类型数组
+     * @return 匹配的方法，若未找到则返回null
+     * @throws RuntimeException 当存在多个同距离的候选方法时抛出
+     */
     public static Method getMatchingMethod(final Class<?> clazz, final String name,
                                            final Class<?>... paramTypes) {
         final List<Method> methods = Arrays.stream(clazz.getDeclaredMethods())
@@ -150,6 +197,17 @@ public class ReflectUntil {
         throw new RuntimeException("类: " + clazz.getSimpleName() + " 找不到方法： " + name);
     }
 
+    /**
+     * 计算两组类型之间的类型距离，用于方法匹配时选择最接近的兼容方法。
+     * <p>
+     * 距离计算规则：若源类型与目标类型相同则距离为0；若需要自动装箱/拆箱才能赋值则距离加1；
+     * 若需要继承关系才能赋值则距离加2。不可赋值时返回-1。
+     * </p>
+     *
+     * @param fromClassArray 源类型数组
+     * @param toClassArray   目标类型数组
+     * @return 类型距离值，不可赋值时返回-1
+     */
     private static int distance(final Class<?>[] fromClassArray, final Class<?>[] toClassArray) {
         int answer = 0;
 
@@ -173,6 +231,14 @@ public class ReflectUntil {
         return answer;
     }
 
+    /**
+     * 判断一组类型是否可以赋值给另一组类型。
+     *
+     * @param classArray   源类型数组
+     * @param toClassArray 目标类型数组
+     * @param autoboxing   是否启用自动装箱/拆箱
+     * @return 若所有源类型均可赋值给对应的目标类型则返回true，否则返回false
+     */
     public static boolean isAssignable(Class<?>[] classArray, Class<?>[] toClassArray, final boolean autoboxing) {
         if (!(Array.getLength(classArray) == Array.getLength(toClassArray))) {
             return false;
@@ -191,6 +257,17 @@ public class ReflectUntil {
         return true;
     }
 
+    /**
+     * 判断一个类型是否可以赋值给另一个类型。
+     * <p>
+     * 支持自动装箱/拆箱、基本类型的宽化转换，以及引用类型的继承关系判断。
+     * </p>
+     *
+     * @param cls       源类型，可为null（null可赋值给非基本类型）
+     * @param toClass   目标类型
+     * @param autoboxing 是否启用自动装箱/拆箱
+     * @return 若源类型可赋值给目标类型则返回true，否则返回false
+     */
     public static boolean isAssignable(Class<?> cls, final Class<?> toClass, final boolean autoboxing) {
         if (toClass == null) {
             return false;
@@ -266,6 +343,12 @@ public class ReflectUntil {
         return toClass.isAssignableFrom(cls);
     }
 
+    /**
+     * 将基本类型转换为对应的包装类型。
+     *
+     * @param cls 基本类型的Class对象
+     * @return 对应的包装类型Class对象，若输入不是基本类型则原样返回
+     */
     public static Class<?> primitiveToWrapper(final Class<?> cls) {
         Class<?> convertedClass = cls;
         if (cls != null && cls.isPrimitive()) {
@@ -274,10 +357,22 @@ public class ReflectUntil {
         return convertedClass;
     }
 
+    /**
+     * 将包装类型转换为对应的基本类型。
+     *
+     * @param cls 包装类型的Class对象
+     * @return 对应的基本类型Class对象，若输入不是包装类型则返回null
+     */
     public static Class<?> wrapperToPrimitive(final Class<?> cls) {
         return wrapperPrimitiveMap.get(cls);
     }
 
+    /**
+     * 获取指定类的所有父类，按继承层级从直接父类到Object类排列。
+     *
+     * @param clazz 目标类
+     * @return 父类列表，若输入为null则返回null
+     */
     public static List<Class<?>> getAllSuperclasses(final Class<?> clazz) {
         if (clazz == null) {
             return null;
@@ -291,6 +386,12 @@ public class ReflectUntil {
         return classes;
     }
 
+    /**
+     * 获取参数数组中各参数的运行时类型。若参数为null，则类型视为Object.class。
+     *
+     * @param args 参数数组
+     * @return 参数类型数组
+     */
     public static Class<?>[] getArgsType(Object... args) {
         Class<?>[] types = new Class[args.length];
         int i = 0;

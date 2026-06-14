@@ -15,14 +15,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
+ * 缓存应用服务
+ * <p>
+ * 属于application模块service包，负责项目级缓存（Volume）的生命周期管理。
+ * 核心功能包括：缓存的创建/激活/标记/清理/删除、缓存任务执行成功与失败的处理等。
+ * </p>
+ *
  * @author <a href="https://gitee.com/ethan-liu">Ethan Liu</a>
- * @date 2023-02-24 08:08
  */
 @Service
 @Slf4j
 public class CacheApplication {
+    /** 缓存卷仓储 */
     private final VolumeRepository volumeRepository;
+    /** 任务实例仓储 */
     private final TaskInstanceRepository taskInstanceRepository;
+    /** 文件监控服务 */
     private final MonitoringFileService monitoringFileService;
 
     public CacheApplication(
@@ -35,6 +43,12 @@ public class CacheApplication {
         this.monitoringFileService = monitoringFileService;
     }
 
+    /**
+     * 创建项目级缓存
+     *
+     * @param workflowRef 流程引用
+     * @param name        缓存名称
+     */
     @Transactional
     public void create(String workflowRef, String name) {
         var volume = Volume.Builder.aVolume()
@@ -56,6 +70,12 @@ public class CacheApplication {
         this.taskInstanceRepository.add(task);
     }
 
+    /**
+     * 激活缓存
+     *
+     * @param id       缓存ID
+     * @param workerId Worker ID
+     */
     @Transactional
     public void activate(String id, String workerId) {
         var volume = this.volumeRepository.findById(id)
@@ -64,6 +84,11 @@ public class CacheApplication {
         this.volumeRepository.activate(volume);
     }
 
+    /**
+     * 标记缓存为待清理状态
+     *
+     * @param id 缓存ID
+     */
     @Transactional
     public void taint(String id) {
         var volume = this.volumeRepository.findById(id)
@@ -72,6 +97,11 @@ public class CacheApplication {
         this.volumeRepository.taint(volume);
     }
 
+    /**
+     * 清理缓存
+     *
+     * @param id 缓存ID
+     */
     @Transactional
     public void clean(String id) {
         var volume = this.volumeRepository.findById(id)
@@ -94,6 +124,11 @@ public class CacheApplication {
         this.taskInstanceRepository.add(task);
     }
 
+    /**
+     * 根据ID删除缓存
+     *
+     * @param id 缓存ID
+     */
     @Transactional
     public void deleteById(String id) {
         var volume = this.volumeRepository.findById(id)
@@ -111,6 +146,12 @@ public class CacheApplication {
         this.taskInstanceRepository.add(task);
     }
 
+    /**
+     * 根据名称和流程引用删除缓存
+     *
+     * @param name        缓存名称
+     * @param workflowRef 流程引用
+     */
     @Transactional
     public void deleteByNameAndWorkflowRef(String name, String workflowRef) {
         var volume = this.volumeRepository.findByNameAndWorkflowRef(name, workflowRef)
@@ -128,6 +169,11 @@ public class CacheApplication {
         this.taskInstanceRepository.add(task);
     }
 
+    /**
+     * 根据流程引用删除所有关联缓存
+     *
+     * @param workflowRef 流程引用
+     */
     @Transactional
     public void deleteByWorkflowRef(String workflowRef) {
         this.volumeRepository.findByWorkflowRef(workflowRef).forEach(volume -> {
@@ -145,6 +191,11 @@ public class CacheApplication {
         });
     }
 
+    /**
+     * 处理缓存任务执行成功
+     *
+     * @param taskInstanceId 任务实例ID
+     */
     @Transactional
     public void executeSucceeded(String taskInstanceId) {
         TaskInstance taskInstance = this.taskInstanceRepository.findById(taskInstanceId)
@@ -191,6 +242,11 @@ public class CacheApplication {
         this.taskInstanceRepository.add(task);
     }
 
+    /**
+     * 处理缓存任务执行失败
+     *
+     * @param taskInstanceId 任务实例ID
+     */
     @Transactional
     public void executeFailed(String taskInstanceId) {
         TaskInstance taskInstance = this.taskInstanceRepository.findById(taskInstanceId)
@@ -213,6 +269,13 @@ public class CacheApplication {
         }
     }
 
+    /**
+     * 根据流程引用和作用域查询缓存列表
+     *
+     * @param workflowRef 流程引用
+     * @param scope       缓存作用域
+     * @return 缓存列表
+     */
     public List<Volume> findByWorkflowRefAndScope(String workflowRef, Volume.Scope scope) {
         return this.volumeRepository.findByWorkflowRefAndScope(workflowRef, scope);
     }

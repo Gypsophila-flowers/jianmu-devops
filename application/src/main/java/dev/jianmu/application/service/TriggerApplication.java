@@ -55,26 +55,41 @@ import java.util.stream.Collectors;
 import static java.util.stream.Collectors.*;
 
 /**
+ * 触发器应用服务
+ * <p>
+ * 属于application模块service包，负责触发器的全生命周期管理。
+ * 核心功能包括：Cron定时触发器与Webhook触发器的创建/更新/删除、
+ * HTTP事件接收与重试、触发器调度管理、Webhook参数提取与验证等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class TriggerApplication
- * @description TriggerApplication
- * @create 2021-11-10 11:15
  */
 @Service
 @Slf4j
 public class TriggerApplication {
+    /** 触发器仓储 */
     private final TriggerRepository triggerRepository;
+    /** 触发器事件仓储 */
     private final TriggerEventRepository triggerEventRepository;
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
+    /** 项目仓储 */
     private final ProjectRepository projectRepository;
+    /** Web请求仓储实现 */
     private final WebRequestRepositoryImpl webRequestRepositoryImpl;
+    /** 流程定义仓储 */
     private final WorkflowRepository workflowRepository;
+    /** 密钥凭证管理器 */
     private final CredentialManager credentialManager;
+    /** Quartz调度器 */
     private final Scheduler quartzScheduler;
+    /** Spring应用事件发布器 */
     private final ApplicationEventPublisher publisher;
+    /** JSON序列化工具 */
     private final ObjectMapper objectMapper;
-    // 表达式计算服务
+    /** 表达式计算服务 */
     private final ExpressionLanguage expressionLanguage;
+    /** 存储服务 */
     private final StorageService storageService;
 
     public TriggerApplication(
@@ -104,12 +119,23 @@ public class TriggerApplication {
         this.storageService = storageService;
     }
 
+    /**
+     * URL解码
+     *
+     * @param encoded 编码后的字符串
+     * @return 解码后的字符串
+     */
     private static String decode(final String encoded) {
         return Optional.ofNullable(encoded)
             .map(e -> URLDecoder.decode(e, StandardCharsets.UTF_8))
             .orElse(null);
     }
 
+    /**
+     * 根据触发器ID触发项目执行
+     *
+     * @param triggerId 触发器ID
+     */
     @Transactional
     public void trigger(String triggerId) {
         var trigger = this.triggerRepository.findByTriggerId(triggerId)
@@ -129,6 +155,14 @@ public class TriggerApplication {
         this.publisher.publishEvent(evt);
     }
 
+    /**
+     * 通过Webhook请求触发项目执行
+     *
+     * @param eventParameters 触发事件参数列表
+     * @param parameters      参数列表
+     * @param webRequest      Webhook请求对象
+     * @return 触发事件
+     */
     @Transactional
     public TriggerEvent trigger(
         List<TriggerEventParameter> eventParameters,
@@ -156,6 +190,12 @@ public class TriggerApplication {
         return event;
     }
 
+    /**
+     * 保存或更新项目的Webhook触发器
+     *
+     * @param projectId 项目ID
+     * @param webhook   Webhook配置
+     */
     @Transactional
     public void saveOrUpdate(String projectId, Webhook webhook) {
         this.triggerRepository.findByProjectId(projectId)
@@ -174,6 +214,12 @@ public class TriggerApplication {
             });
     }
 
+    /**
+     * 保存或更新项目的Cron定时触发器
+     *
+     * @param projectId 项目ID
+     * @param schedule  Cron调度表达式
+     */
     @Transactional
     public void saveOrUpdate(String projectId, String schedule) {
         this.triggerRepository.findByProjectId(projectId)
@@ -215,6 +261,11 @@ public class TriggerApplication {
             });
     }
 
+    /**
+     * 根据项目ID删除触发器
+     *
+     * @param projectId 项目ID
+     */
     @Transactional
     public void deleteByProjectId(String projectId) {
         // 删除Cron触发器
@@ -237,6 +288,12 @@ public class TriggerApplication {
             });
     }
 
+    /**
+     * 获取项目的下次触发时间
+     *
+     * @param projectId 项目ID
+     * @return 下次触发时间，若非Cron触发器则返回null
+     */
     public LocalDateTime getNextFireTime(String projectId) {
         var triggerId = this.triggerRepository.findByProjectId(projectId)
             .filter(trigger -> trigger.getType() == Trigger.Type.CRON)
@@ -260,6 +317,12 @@ public class TriggerApplication {
         }
     }
 
+    /**
+     * 启动所有Cron触发器
+     * <p>
+     * 系统启动时调用，加载并调度所有Cron类型的触发器
+     * </p>
+     */
     public void startTriggers() {
         var triggers = this.triggerRepository.findCronTriggerAll();
         triggers.forEach(trigger -> {
@@ -283,6 +346,12 @@ public class TriggerApplication {
         }
     }
 
+    /**
+     * 创建Cron触发器
+     *
+     * @param trigger 触发器对象
+     * @return CronTrigger对象
+     */
     private CronTrigger createCronTrigger(Trigger trigger) {
         var builder = CronScheduleBuilder.cronSchedule(trigger.getSchedule());
         return TriggerBuilder.newTrigger()
@@ -292,6 +361,12 @@ public class TriggerApplication {
             .build();
     }
 
+    /**
+     * 创建Quartz任务详情
+     *
+     * @param trigger 触发器对象
+     * @return JobDetail对象
+     */
     private JobDetail createJobDetail(Trigger trigger) {
         return JobBuilder.newJob()
             .withIdentity(JobKey.jobKey(trigger.getId()))
@@ -299,6 +374,12 @@ public class TriggerApplication {
             .build();
     }
 
+    /**
+     * 根据触发事件ID查找触发事件
+     *
+     * @param triggerEventId 触发事件ID
+     * @return 触发事件
+     */
     public TriggerEvent findTriggerEvent(String triggerEventId) {
         var event = this.triggerEventRepository.findById(triggerEventId)
             .orElseThrow(() -> new DataNotFoundException("未找到该触发事件"));
@@ -308,16 +389,35 @@ public class TriggerApplication {
         return event;
     }
 
+    /**
+     * 分页查询项目的Web请求记录
+     *
+     * @param projectId 项目ID
+     * @param pageNum   页码
+     * @param pageSize  每页大小
+     * @return Web请求分页信息
+     */
     public PageInfo<WebRequest> findWebRequestPage(String projectId, int pageNum, int pageSize) {
         return this.webRequestRepositoryImpl.findPage(projectId, pageNum, pageSize);
     }
 
+    /**
+     * 获取项目的Webhook URL
+     *
+     * @param projectId 项目ID
+     * @return Webhook URL路径
+     */
     public String getWebhookUrl(String projectId) {
         var project = this.projectRepository.findById(projectId)
             .orElseThrow(() -> new DataNotFoundException("未找到该项目"));
         return "/webhook/" + URLEncoder.encode(project.getWorkflowName(), StandardCharsets.UTF_8);
     }
 
+    /**
+     * 重试HTTP触发事件
+     *
+     * @param webRequestId Web请求ID
+     */
     public void retryHttpEvent(String webRequestId) {
         var webRequest = this.webRequestRepositoryImpl.findById(webRequestId)
             .orElseThrow(() -> new DataNotFoundException("未找到可重试的记录"));
@@ -418,6 +518,17 @@ public class TriggerApplication {
         this.trigger(eventParameters, parameters, newWebRequest);
     }
 
+    /**
+     * 接收HTTP触发事件
+     * <p>
+     * 解析HTTP请求，提取Webhook参数，验证Auth和Only条件后触发项目执行
+     * </p>
+     *
+     * @param projectName 项目名称
+     * @param request     HTTP请求
+     * @param contentType 内容类型
+     * @return 触发事件
+     */
     public TriggerEvent receiveHttpEvent(String projectName, HttpServletRequest request, String contentType) {
         var webRequest = this.createWebRequest(request, contentType);
         this.writeWebhook(webRequest.getId(), webRequest.getPayload());
@@ -512,6 +623,12 @@ public class TriggerApplication {
         return this.trigger(eventParameters, parameters, webRequest);
     }
 
+    /**
+     * 写入Webhook请求负载到存储
+     *
+     * @param webhookRequestId Webhook请求ID
+     * @param payload          请求负载内容
+     */
     private void writeWebhook(String webhookRequestId, String payload) {
         try (var webhookWriter = this.storageService.writeWebhook(webhookRequestId)) {
             webhookWriter.write(payload);
@@ -521,6 +638,12 @@ public class TriggerApplication {
         }
     }
 
+    /**
+     * 查找密钥值
+     *
+     * @param secretExp 密钥表达式
+     * @return 密钥值
+     */
     private String findSecret(String secretExp) {
         var secret = this.isSecret(secretExp);
         if (secret == null) {
@@ -533,6 +656,12 @@ public class TriggerApplication {
         return kv.getValue();
     }
 
+    /**
+     * 判断参数值是否为密钥表达式
+     *
+     * @param paramValue 参数值
+     * @return 密钥标识字符串，若不是密钥表达式则返回null
+     */
     private String isSecret(String paramValue) {
         Pattern pattern = Pattern.compile("^\\(\\(([a-zA-Z0-9_-]+\\.+[a-zA-Z0-9_-]+)\\)\\)$");
         Matcher matcher = pattern.matcher(paramValue);
@@ -542,6 +671,16 @@ public class TriggerApplication {
         return null;
     }
 
+    /**
+     * 计算表达式
+     * <p>
+     * 支持密钥表达式和EL表达式的计算
+     * </p>
+     *
+     * @param exp     表达式字符串
+     * @param context 表达式求值上下文
+     * @return 计算结果参数
+     */
     private Parameter<?> calculateExp(String exp, EvaluationContext context) {
         // 密钥类型单独处理
         var secret = this.isSecret(exp);
@@ -565,12 +704,26 @@ public class TriggerApplication {
         return evaluationResult.getValue();
     }
 
+    /**
+     * 判断字符串是否为EL表达式
+     *
+     * @param paramValue 参数值
+     * @return 是否为EL表达式
+     */
     private boolean isEl(String paramValue) {
         Pattern pattern = Pattern.compile("^\\(");
         Matcher matcher = pattern.matcher(paramValue);
         return matcher.lookingAt();
     }
 
+    /**
+     * 从请求负载中提取参数值
+     *
+     * @param payload     请求负载JSON字符串
+     * @param exp         JSONPath表达式
+     * @param webhookType 参数类型
+     * @return 提取的参数值，未找到时返回null
+     */
     private Object extractParameter(String payload, String exp, String webhookType) {
         if (exp.startsWith("$.header.")) {
             exp = exp.toLowerCase(Locale.ROOT);
@@ -594,6 +747,16 @@ public class TriggerApplication {
         }
     }
 
+    /**
+     * 从HTTP请求创建WebRequest对象
+     * <p>
+     * 解析请求头、查询参数和请求体，构建结构化的JSON负载
+     * </p>
+     *
+     * @param request     HTTP请求
+     * @param contentType 内容类型
+     * @return WebRequest对象
+     */
     private WebRequest createWebRequest(HttpServletRequest request, String contentType) {
         try {
             // Get body
@@ -674,6 +837,12 @@ public class TriggerApplication {
         }
     }
 
+    /**
+     * 获取Webhook参数信息
+     *
+     * @param id Web请求ID
+     * @return Webhook参数对象
+     */
     public dev.jianmu.application.dsl.webhook.Webhook getWebhookParam(String id) {
         var webRequest = this.webRequestRepositoryImpl.findById(id)
             .orElseThrow(() -> new DataNotFoundException("未找到Webhook请求"));
@@ -693,6 +862,15 @@ public class TriggerApplication {
         return trigger;
     }
 
+    /**
+     * 更新触发器状态
+     * <p>
+     * 当Webhook触发器对应的流程已达到最大并发数时，更新Web请求状态为ALREADY_RUNNING
+     * </p>
+     *
+     * @param triggerId   触发器ID
+     * @param triggerType 触发器类型
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void updateTriggerStatus(String triggerId, String triggerType) {
         if (!triggerType.equals(Trigger.Type.WEBHOOK.name())) {
@@ -707,14 +885,32 @@ public class TriggerApplication {
         this.webRequestRepositoryImpl.update(webRequest);
     }
 
+    /**
+     * 根据ID查找Web请求
+     *
+     * @param webRequestId Web请求ID
+     * @return 包含Web请求的Optional
+     */
     public Optional<WebRequest> findWebRequestById(String webRequestId) {
         return this.webRequestRepositoryImpl.findById(webRequestId);
     }
 
+    /**
+     * 根据项目ID查找触发器
+     *
+     * @param projectId 项目ID
+     * @return 包含触发器的Optional
+     */
     public Optional<Trigger> findTrigger(String projectId) {
         return this.triggerRepository.findByProjectId(projectId);
     }
 
+    /**
+     * 查找项目最新的Web请求记录
+     *
+     * @param projectId 项目ID
+     * @return 包含最新Web请求的Optional
+     */
     public Optional<WebRequest> findLatestWebRequest(String projectId) {
         return this.webRequestRepositoryImpl.findLatestByProjectId(projectId);
     }

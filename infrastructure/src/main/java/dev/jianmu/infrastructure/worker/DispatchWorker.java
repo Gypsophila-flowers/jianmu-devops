@@ -5,8 +5,19 @@ import dev.jianmu.worker.aggregate.Worker;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/**
+ * Worker 调度器
+ * <p>
+ * 属于 infrastructure 模块 worker 子包，基于 CRC16 一致性哈希算法将任务调度到指定的 Worker。
+ * 支持指定 WorkerID 直接调度和基于触发器ID的哈希调度两种模式。
+ * </p>
+ *
+ * @author Ethan Liu
+ */
 public class DispatchWorker {
+    /** CRC16 哈希槽大小 */
     private final static int slot_size = 16383;
+    /** CRC16 查找表 */
     private final static int[] crc16tab = {
             0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,
             0x8108, 0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef,
@@ -42,6 +53,12 @@ public class DispatchWorker {
             0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0
     };
 
+    /**
+     * 计算字符串的 CRC16 哈希值
+     *
+     * @param str 输入字符串
+     * @return CRC16 哈希值，范围在 0 到 slot_size 之间
+     */
     private static int crc16(String str) {
         var buf = str.getBytes(StandardCharsets.UTF_8);
         var crc = 0;
@@ -51,6 +68,15 @@ public class DispatchWorker {
         return crc & slot_size;
     }
 
+    /**
+     * 根据触发器ID和 Worker 列表计算调度目标 Worker
+     *
+     * @param triggerId    触发器ID，用于哈希计算
+     * @param workers      可用 Worker 列表
+     * @param workerId     指定的 WorkerID，若非空则直接返回对应 Worker
+     * @param asyncTaskRef 异步任务引用，用于判断是否为缓存任务
+     * @return 调度目标 Worker
+     */
     public static Worker getWorker(String triggerId, List<Worker> workers, String workerId, String asyncTaskRef) {
         if (workerId != null) {
             return workers.stream()

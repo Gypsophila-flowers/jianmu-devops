@@ -9,32 +9,59 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
+ * DSL节点定义
+ * <p>
+ * 属于application模块dsl包，表示DSL文本中解析出的节点信息。
+ * 包含节点名称、类型、上下游关系、参数、分支表达式、Shell节点配置等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class Node
- * @description 节点
- * @create 2021-04-19 11:17
  */
 @Getter
 public class DslNode {
+    /** 节点名称 */
     private String name;
+    /** 节点别名 */
     private String alias;
+    /** 节点类型 */
     private String type;
+    /** 失败处理策略 */
     private String onFailure;
+    /** 上游节点引用列表 */
     private List<String> sources;
+    /** 下游节点引用列表 */
     private List<String> targets;
+    /** 节点参数映射 */
     private Map<String, String> param;
+    /** 条件表达式 */
     private String expression;
+    /** 条件分支列表 */
     private List<Branch> branches;
-    // Shell Node
+    /** Shell节点镜像名称 */
     private String image;
+    /** Shell节点环境变量 */
     private Map<String, String> environment;
+    /** Shell节点脚本命令列表 */
     private List<String> script;
+    /** 节点缓存映射 */
     private Map<String, String> cache;
 
+    /**
+     * 设置节点类型
+     *
+     * @param type 节点类型
+     */
     public void setType(String type) {
         this.type = type;
     }
 
+    /**
+     * 创建Shell类型的DSL节点
+     *
+     * @param nodeName 节点名称
+     * @param nodeMap  节点配置映射
+     * @return Shell类型的DSL节点
+     */
     private static DslNode shellNode(String nodeName, Map<?, ?> nodeMap) {
         var node = new DslNode();
         node.name = nodeName;
@@ -73,6 +100,13 @@ public class DslNode {
         return node;
     }
 
+    /**
+     * 创建普通类型的DSL节点
+     *
+     * @param nodeName 节点名称
+     * @param node     节点配置映射
+     * @return 普通类型的DSL节点
+     */
     private static DslNode normalNode(String nodeName, Map<?, ?> node) {
         var dslNode = new DslNode();
         dslNode.name = nodeName;
@@ -130,6 +164,12 @@ public class DslNode {
         return dslNode;
     }
 
+    /**
+     * 设置节点的上下游关系
+     *
+     * @param node    节点配置映射
+     * @param dslNode DSL节点对象
+     */
     private static void setRelation(Map<?, ?> node, DslNode dslNode) {
         var s = node.get("sources");
         if (s instanceof List) {
@@ -145,6 +185,16 @@ public class DslNode {
         }
     }
 
+    /**
+     * 根据节点配置创建DSL节点
+     * <p>
+     * 根据是否包含image字段判断创建Shell节点还是普通节点
+     * </p>
+     *
+     * @param nodeName 节点名称
+     * @param nodeMap  节点配置映射
+     * @return DSL节点对象
+     */
     public static DslNode of(String nodeName, Map<?, ?> nodeMap) {
         var image = (String) nodeMap.get("image");
         if (image != null) {

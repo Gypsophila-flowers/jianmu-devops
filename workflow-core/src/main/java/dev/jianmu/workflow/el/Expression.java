@@ -3,39 +3,48 @@ package dev.jianmu.workflow.el;
 import java.util.Optional;
 
 /**
- * @class Expression
- * @description A parsed expression.
+ * 表达式接口，属于 workflow-core 模块表达式语言层。
+ * <p>
+ * 表示一个已解析的表达式对象，由 {@link ExpressionLanguage#parseExpression(String)} 解析生成。
+ * 定义表达式的通用契约，包括获取表达式文本、变量名、有效性判断等功能。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-01-30 19:40
-*/
+ * @since 2021-01-21
+ */
 public interface Expression {
     /**
-     * @return the (raw) expression as string
+     * 获取表达式字符串。
+     *
+     * @return 表达式字符串
      */
     String getExpression();
 
     /**
-     * @return optional of the name of the variable if expression is a single variable or a property
-     * of a single variable, otherwise empty
+     * 获取表达式中的变量名。
+     *
+     * @return 变量名的Optional，若表达式不包含变量则返回空Optional
      */
     Optional<String> getVariableName();
 
     /**
-     * @return {@code true} if it is an static expression that does not require additional context
-     * variables
+     * 判断表达式是否为静态表达式（不包含变量）。
+     *
+     * @return 是否为静态表达式
      */
     boolean isStatic();
 
     /**
-     * @return {@code true} if the expression is valid and can be evaluated
+     * 判断表达式是否有效。
+     *
+     * @return 表达式是否有效
      */
     boolean isValid();
 
     /**
-     * Returns the reason why the expression is not valid. Use {@link #isValid()} to check if the
-     * expression is valid or not.
+     * 获取表达式验证失败时的错误信息。
      *
-     * @return the failure message if the expression is not valid, otherwise {@code null}
+     * @return 失败信息，若表达式有效则返回null
      */
     String getFailureMessage();
 }

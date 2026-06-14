@@ -19,10 +19,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * 节点定义DSL
+ * <p>
+ * 属于application模块dsl包，表示节点定义版本的DSL解析结果。
+ * 包含节点归属、引用、版本、描述、输入输出参数、镜像规格等信息，
+ * 并提供DSL解析、参数校验、返回文件校验等功能。
+ * </p>
+ *
  * @author Ethan Liu
- * @class NodeDslVo
- * @description 节点定义版本
- * @create 2021-10-01 13:12
  */
 @Getter
 @Builder
@@ -69,10 +73,10 @@ public class NodeDsl {
     private ContainerSpec spec;
 
     /**
-     * 解析dsl
+     * 解析节点定义DSL文本
      *
-     * @param dsl
-     * @return
+     * @param dsl DSL文本内容
+     * @return 解析后的NodeDsl对象
      */
     public static NodeDsl parseDsl(String dsl) {
         try {
@@ -108,6 +112,9 @@ public class NodeDsl {
         RefChecker.check(this.ref);
     }
 
+    /**
+     * 校验描述长度
+     */
     public void checkDescription() {
         if (this.description == null) {
             return;
@@ -117,6 +124,11 @@ public class NodeDsl {
         }
     }
 
+    /**
+     * 获取Spec的JSON字符串
+     *
+     * @return Spec的JSON序列化字符串
+     */
     public String getSpecString() {
         var mapper = new ObjectMapper();
         try {

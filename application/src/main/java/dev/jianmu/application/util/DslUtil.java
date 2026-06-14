@@ -11,12 +11,16 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
+ * DSL工具类
+ * <p>
+ * 属于application模块util包，提供DSL文本的比较和解析工具方法。
+ * 核心功能包括：比较两份DSL文本的差异、检测raw-data字段是否存在。
+ * </p>
+ *
  * @author Daihw
- * @class DslUtil
- * @description DslUtil
- * @create 2022/9/7 11:35 上午
  */
 public class DslUtil {
+    /** YAML解析器（禁止重复键） */
     private static final Yaml yaml;
 
     static {
@@ -25,6 +29,14 @@ public class DslUtil {
         yaml = new Yaml(loaderOptions);
     }
 
+    /**
+     * 比较两份DSL文本的差异
+     *
+     * @param dslText1 第一份DSL文本
+     * @param dslText2 第二份DSL文本
+     * @return 差异比较结果
+     * @throws DslException 当DSL解析出现重复键时抛出
+     */
     public static Diff diff(String dslText1, String dslText2) {
         try {
             var o1 = yaml.load(dslText1);
@@ -39,6 +51,12 @@ public class DslUtil {
         }
     }
 
+    /**
+     * 检测对象是否包含raw-data字段
+     *
+     * @param o 待检测对象
+     * @return 是否包含raw-data字段
+     */
     private static boolean containsRawData(Object o) {
         if (o == null) {
             return false;
@@ -49,6 +67,16 @@ public class DslUtil {
         return ((Map<?, ?>) o).containsKey("raw-data");
     }
 
+    /**
+     * 递归比较两个对象是否相等
+     * <p>
+     * 支持Map、List和普通对象的比较，忽略raw-data字段
+     * </p>
+     *
+     * @param o1 第一个对象
+     * @param o2 第二个对象
+     * @return 是否相等
+     */
     private static boolean compare(Object o1, Object o2) {
         if (o1 == null || o2 == null) {
             return Objects.equals(o1, o2);
@@ -86,10 +114,19 @@ public class DslUtil {
         return Objects.equals(o1, o2);
     }
 
+    /**
+     * DSL差异比较结果
+     * <p>
+     * 包含两份DSL是否有差异，以及各自是否包含raw-data字段
+     * </p>
+     */
     @Getter
     public static class Diff {
+        /** 两份DSL是否存在差异 */
         private boolean diff;
+        /** 第一份DSL是否包含raw-data */
         private boolean o1HasRawData;
+        /** 第二份DSL是否包含raw-data */
         private boolean o2HasRawData;
     }
 }

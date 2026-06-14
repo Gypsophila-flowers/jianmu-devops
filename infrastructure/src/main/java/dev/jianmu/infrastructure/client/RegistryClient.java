@@ -14,22 +14,39 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Optional;
 
 /**
- * @class RestClient
- * @description RestClient
+ * 注册中心 HTTP 客户端
+ * <p>
+ * 属于 infrastructure 模块 client 子包，通过 RestTemplate 与节点定义注册中心通信。
+ * 支持节点定义和版本的查询、同步，使用 HMAC-SHA1 签名认证。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-06-21 09:05
-*/
+ */
 @Slf4j
 @Service
 public class RegistryClient {
+    /** REST 请求模板 */
     private final RestTemplate restTemplate;
+    /** 注册中心配置属性 */
     private final RegistryProperties registryProperties;
 
+    /**
+     * 构造注册中心客户端
+     *
+     * @param restTemplate        REST 请求模板
+     * @param registryProperties  注册中心配置属性
+     */
     public RegistryClient(RestTemplate restTemplate, RegistryProperties registryProperties) {
         this.restTemplate = restTemplate;
         this.registryProperties = registryProperties;
     }
 
+    /**
+     * 创建 HTTP 请求头，包含客户端类型、版本和 HMAC-SHA1 签名
+     *
+     * @param path 请求路径，用于签名计算
+     * @return HTTP 请求头
+     */
     private HttpHeaders createHeaders(String path) {
         var headers = new HttpHeaders();
         headers.add("X-Client-Type", registryProperties.getType());
@@ -51,6 +68,14 @@ public class RegistryClient {
         }
     }
 
+    /**
+     * 发送 GET 请求到注册中心
+     *
+     * @param path   请求路径
+     * @param tClass 响应类型
+     * @param <T>    响应泛型
+     * @return 响应对象
+     */
     private <T> T request(String path, Class<T> tClass) {
         var downloadUrl = registryProperties.getUrl() + path;
         var headers = this.createHeaders(path);
@@ -58,6 +83,12 @@ public class RegistryClient {
         return this.restTemplate.exchange(downloadUrl, HttpMethod.GET, entity, tClass).getBody();
     }
 
+    /**
+     * 根据节点定义引用查找节点定义
+     *
+     * @param ref 节点定义引用
+     * @return 节点定义传输对象
+     */
     public Optional<NodeDefinitionDto> findByRef(String ref) {
         try {
             var path = "/hub/download/node_definitions/" + ref;
@@ -70,6 +101,13 @@ public class RegistryClient {
         return Optional.empty();
     }
 
+    /**
+     * 根据节点定义引用和版本查找节点定义版本
+     *
+     * @param ref     节点定义引用
+     * @param version 版本号
+     * @return 节点定义版本传输对象
+     */
     public Optional<NodeDefinitionVersionDto> findByRefAndVersion(String ref, String version) {
         try {
             var path = "/hub/download/node_definitions/" + ref + "/versions/" + version;

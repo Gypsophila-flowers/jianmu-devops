@@ -19,20 +19,35 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * @class VaultConfig
- * @description VaultConfig
+ * Vault 配置类
+ * <p>
+ * 属于 infrastructure 模块 credential 子包，当凭证类型配置为 "vault" 时生效。
+ * 配置 HashiCorp Vault 连接参数和认证方式，支持 Token 和客户端证书两种认证模式。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-11-02 11:23
-*/
+ */
 @Configuration
 @ConditionalOnProperty(prefix = "credential", name = "type", havingValue = "vault")
 public class VaultConfig extends AbstractVaultConfiguration {
+    /** 凭证配置属性 */
     private final CredentialProperties credentialProperties;
 
+    /**
+     * 构造 Vault 配置
+     *
+     * @param credentialProperties 凭证配置属性
+     */
     public VaultConfig(CredentialProperties credentialProperties) {
         this.credentialProperties = credentialProperties;
     }
 
+    /**
+     * 根据 SSL 配置属性创建 SSL 配置对象
+     *
+     * @param ssl SSL 配置属性
+     * @return SSL 配置对象
+     */
     static SslConfiguration createSslConfiguration(CredentialProperties.VaultProperties.SslProperties ssl) {
         if (ssl == null) {
             return SslConfiguration.unconfigured();
@@ -66,6 +81,11 @@ public class VaultConfig extends AbstractVaultConfiguration {
         return new SslConfiguration(keyStore, trustStore);
     }
 
+    /**
+     * 创建 HTTP 请求工厂，配置连接超时和 SSL
+     *
+     * @return 客户端 HTTP 请求工厂
+     */
     private ClientHttpRequestFactory clientHttpRequestFactory() {
         var clientOptions = new ClientOptions(Duration.ofMillis(this.credentialProperties.getVault().getConnectionTimeout()),
                 Duration.ofMillis(this.credentialProperties.getVault().getReadTimeout()));
@@ -74,16 +94,31 @@ public class VaultConfig extends AbstractVaultConfiguration {
         return ClientHttpRequestFactoryFactory.create(clientOptions, sslConfiguration);
     }
 
+    /**
+     * 获取客户端请求工厂包装器
+     *
+     * @return 客户端请求工厂包装器
+     */
     @Override
     public ClientFactoryWrapper clientHttpRequestFactoryWrapper() {
         return new ClientFactoryWrapper(this.clientHttpRequestFactory());
     }
 
+    /**
+     * 获取 Vault 端点地址
+     *
+     * @return Vault 端点对象
+     */
     @Override
     public VaultEndpoint vaultEndpoint() {
         return VaultEndpoint.from(URI.create(this.credentialProperties.getVault().getUrl()));
     }
 
+    /**
+     * 获取客户端认证方式，支持 Token 和客户端证书两种模式
+     *
+     * @return 客户端认证对象
+     */
     @Override
     public ClientAuthentication clientAuthentication() {
         if (this.credentialProperties.getVault().getAuthentication() == CredentialProperties.VaultProperties.AuthenticationType.CERT) {

@@ -1,28 +1,30 @@
 package dev.jianmu.workflow.el;
 
 /**
- * @class ExpressionLanguage
- * @description A parser and interpreter for the expression language. An expression can be parsed and stored as
- * object. The parsed expression needs to be used to evaluate the expression with a given variable context.
+ * 表达式语言服务接口，属于 workflow-core 模块表达式语言层。
+ * <p>
+ * 定义表达式解析和计算的核心接口，提供表达式的解析与求值功能。
+ * 实现类负责具体的表达式语言解析和计算逻辑。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-01-30 19:46
-*/
+ * @since 2021-01-21
+ */
 public interface ExpressionLanguage {
     /**
-     * Parse the given string into an expression.
+     * 解析表达式字符串为表达式对象。
      *
-     * @param expression the (raw) expression as string
-     * @return the parsed expression, or the failure message if the expression is not valid
+     * @param expression 表达式字符串
+     * @return 解析后的表达式对象
      */
     Expression parseExpression(String expression);
 
     /**
-     * Evaluate the given expression with the given context variables.
+     * 在指定上下文中计算表达式的值。
      *
-     * @param expression the parsed expression
-     * @param context    the context to evaluate the expression with
-     * @return the result of the evaluation, or the failure message if the evaluation was not
-     * successful
+     * @param expression 已解析的表达式对象
+     * @param context    表达式计算上下文
+     * @return 表达式计算结果
      */
     EvaluationResult evaluateExpression(Expression expression, EvaluationContext context);
 }

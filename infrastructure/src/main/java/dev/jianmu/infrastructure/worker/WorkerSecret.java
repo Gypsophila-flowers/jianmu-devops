@@ -5,16 +5,22 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * @class WorkerSecret
- * @description WorkerSecret
+ * Worker 密钥信息
+ * <p>
+ * 属于 infrastructure 模块 worker 子包，封装传递给 Worker 的密钥数据。
+ * 包含环境变量名、密钥值和是否遮罩标志。
+ * </p>
+ *
  * @author Daihw
- * @create 2022/6/8 11:53 上午
  */
 @Getter
 @Setter
 @Builder
 public class WorkerSecret {
+    /** 环境变量名 */
     private String env;
+    /** 密钥数据 */
     private String data;
+    /** 是否在日志中遮罩显示 */
     private Boolean mask;
 }

@@ -31,21 +31,42 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 @Service
 public class FileSystemStorageService implements StorageService, ApplicationRunner {
+    /** 日志记录器 */
     private static final Logger logger = LoggerFactory.getLogger(FileSystemStorageService.class);
+    /** 日志文件后缀 */
     private static final String LogfilePostfix = ".log";
+    /** Webhook 文件后缀 */
     private static final String webhookFilePostfix = ".json";
+    /** 任务日志子目录名 */
     private static final String taskFilepath = "task_log";
+    /** 流程日志子目录名 */
     private static final String workflowFilepath = "workflow_log";
+    /** Webhook 数据子目录名 */
     private static final String webhookFilepath = "webhook";
-    // For SSE
+    /** SSE 模板工具 */
     private final SseTemplate template;
+    /** 文件监控服务 */
     private final MonitoringFileService monitoringFileService;
+    /** 任务日志根目录路径 */
     private final Path rootLocation;
+    /** Webhook 数据根目录路径 */
     private final Path webhookRootLocation;
+    /** 流程日志根目录路径 */
     private final Path workflowLocation;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
+    /** 任务实例仓储 */
     private final TaskInstanceRepository taskInstanceRepository;
 
+    /**
+     * 构造文件系统存储服务
+     *
+     * @param template                     SSE 模板工具
+     * @param monitoringFileService        文件监控服务
+     * @param properties                   存储配置属性
+     * @param workflowInstanceRepository   流程实例仓储
+     * @param taskInstanceRepository       任务实例仓储
+     */
     public FileSystemStorageService(SseTemplate template,
                                     MonitoringFileService monitoringFileService,
                                     StorageProperties properties,
@@ -61,12 +82,21 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         this.taskInstanceRepository = taskInstanceRepository;
     }
 
+    /**
+     * 应用启动时自动初始化存储目录和文件监控服务
+     *
+     * @param args 应用启动参数
+     * @throws Exception 初始化异常
+     */
     @Override
     public void run(ApplicationArguments args) throws Exception {
         this.init();
         this.monitoringFileService.init(this.rootLocation, this.workflowLocation);
     }
 
+    /**
+     * 初始化存储目录结构，创建任务日志、流程日志和 Webhook 目录
+     */
     @Override
     public void init() {
         try {
@@ -80,6 +110,13 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 获取日志文件的写入流
+     *
+     * @param LogFileName 日志文件名（不含后缀）
+     * @param append      是否以追加模式写入
+     * @return 日志文件的 BufferedWriter
+     */
     @Override
     public BufferedWriter writeLog(String LogFileName, boolean append) {
         try {
@@ -91,6 +128,14 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 以 SSE 方式读取日志文件，支持实时推送
+     *
+     * @param logFileName 日志文件名（不含后缀）
+     * @param size        读取的行数
+     * @param isTask      是否为任务日志
+     * @return SseEmitter 用于推送日志数据
+     */
     @Override
     public SseEmitter readLog(String logFileName, int size, boolean isTask) {
         boolean isComplete;
@@ -132,6 +177,14 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         return sseEmitter;
     }
 
+    /**
+     * 首次读取日志文件，从指定位置开始推送日志内容到 SSE 发射器
+     *
+     * @param path        日志文件路径
+     * @param counter     行计数器，记录当前读取位置
+     * @param sseEmitter  SSE 发射器
+     * @param size        读取的行数
+     */
     private void firstReadLog(Path path, AtomicLong counter, SseEmitter sseEmitter, int size) {
         try (var linesCount = Files.lines(path);
              var lines = Files.lines(path)) {
@@ -149,6 +202,15 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 随机读取日志文件的指定行范围
+     *
+     * @param logFileName 日志文件名（不含后缀）
+     * @param line        起始行号
+     * @param size        读取行数
+     * @param isTask      是否为任务日志
+     * @return 日志内容列表
+     */
     @Override
     public List<LogVo> randomReadLog(String logFileName, Integer line, Integer size, boolean isTask) {
         var filePath = (isTask ? this.rootLocation : this.workflowLocation) + File.separator + logFileName + LogfilePostfix;
@@ -168,16 +230,34 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         return list;
     }
 
+    /**
+     * 获取任务日志文件对象
+     *
+     * @param LogFileName 日志文件名（不含后缀）
+     * @return 任务日志文件对象
+     */
     @Override
     public File logFile(String LogFileName) {
         return new File(this.rootLocation + File.separator + LogFileName + LogfilePostfix);
     }
 
+    /**
+     * 获取流程日志文件对象
+     *
+     * @param LogFileName 日志文件名（不含后缀）
+     * @return 流程日志文件对象
+     */
     @Override
     public File workflowLogFile(String LogFileName) {
         return new File(this.workflowLocation + File.separator + LogFileName + LogfilePostfix);
     }
 
+    /**
+     * 获取 Webhook 数据文件的写入流
+     *
+     * @param webhookFileName Webhook 文件名（不含后缀）
+     * @return Webhook 文件的 BufferedWriter
+     */
     @Override
     public BufferedWriter writeWebhook(String webhookFileName) {
         try {
@@ -189,6 +269,12 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 读取 Webhook 数据文件内容
+     *
+     * @param webhookFileName Webhook 文件名（不含后缀）
+     * @return Webhook 文件的文本内容
+     */
     @Override
     public String readWebhook(String webhookFileName) {
         var filename = this.webhookRootLocation + File.separator + webhookFileName + webhookFilePostfix;
@@ -205,6 +291,11 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 删除流程日志文件
+     *
+     * @param triggerId 触发器ID，用于定位日志文件
+     */
     @Override
     public void deleteWorkflowLog(String triggerId) {
         var file = new File(this.workflowLocation + File.separator + triggerId + LogfilePostfix);
@@ -213,6 +304,11 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 删除任务日志文件
+     *
+     * @param taskId 任务实例ID，用于定位日志文件
+     */
     @Override
     public void deleteTaskLog(String taskId) {
         var file = new File(this.rootLocation + File.separator + taskId + LogfilePostfix);
@@ -221,6 +317,11 @@ public class FileSystemStorageService implements StorageService, ApplicationRunn
         }
     }
 
+    /**
+     * 删除 Webhook 数据文件
+     *
+     * @param webhookRequestId Webhook 请求ID
+     */
     @Override
     public void deleteWebhook(String webhookRequestId) {
         var file = new File(this.webhookRootLocation + File.separator + webhookRequestId + webhookFilePostfix);

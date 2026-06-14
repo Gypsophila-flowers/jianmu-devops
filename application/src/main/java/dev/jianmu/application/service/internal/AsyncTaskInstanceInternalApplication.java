@@ -12,15 +12,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
+ * 异步任务实例内部应用服务
+ * <p>
+ * 属于application模块service/internal包，负责异步任务实例的内部状态管理。
+ * 核心功能包括：异步任务激活/成功/终止/等待/运行/重试/忽略/停止等状态转换。
+ * </p>
+ *
  * @author Ethan Liu
- * @class AsyncTaskInstanceInternalApplication
- * @description AsyncTaskInstanceInternalApplication
- * @create 2022-01-02 00:28
  */
 @Service
 @Slf4j
 public class AsyncTaskInstanceInternalApplication {
+    /** 异步任务实例仓储 */
     private final AsyncTaskInstanceRepository asyncTaskInstanceRepository;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
 
     public AsyncTaskInstanceInternalApplication(
@@ -30,6 +35,11 @@ public class AsyncTaskInstanceInternalApplication {
         this.workflowInstanceRepository = workflowInstanceRepository;
     }
 
+    /**
+     * 激活异步任务实例
+     *
+     * @param cmd 异步任务激活命令
+     */
     @Transactional
     public void activate(AsyncTaskActivatingCmd cmd) {
         var workflowInstance = this.workflowInstanceRepository.findByTriggerId(cmd.getTriggerId())
@@ -49,6 +59,14 @@ public class AsyncTaskInstanceInternalApplication {
         }
     }
 
+    /**
+     * 标记异步任务节点成功
+     *
+     * @param triggerId  触发器ID
+     * @param nodeRef    节点引用
+     * @param nextTarget 下一个目标节点
+     * @param version    乐观锁版本号
+     */
     @Transactional
     public void nodeSucceed(String triggerId, String nodeRef, String nextTarget, int version) {
         var asyncTaskInstance = this.asyncTaskInstanceRepository
@@ -62,7 +80,14 @@ public class AsyncTaskInstanceInternalApplication {
         }
     }
 
-    // 发布全部任务终止事件
+    /**
+     * 根据触发器ID终止所有异步任务实例
+     * <p>
+     * 终止同一流程实例中所有运行中和等待中的任务，将挂起任务标记为失败
+     * </p>
+     *
+     * @param triggerId 触发器ID
+     */
     @Transactional
     public void terminateByTriggerId(String triggerId) {
         // 终止同一流程实例中所有运行中的任务
@@ -92,7 +117,11 @@ public class AsyncTaskInstanceInternalApplication {
                 });
     }
 
-    // 任务已启动命令
+    /**
+     * 将异步任务实例设置为等待状态
+     *
+     * @param asyncTaskInstanceId 异步任务实例ID
+     */
     @Transactional
     public void waiting(String asyncTaskInstanceId) {
         this.asyncTaskInstanceRepository.findById(asyncTaskInstanceId)
@@ -102,7 +131,11 @@ public class AsyncTaskInstanceInternalApplication {
                 });
     }
 
-    // 任务已启动命令
+    /**
+     * 将异步任务实例设置为运行状态
+     *
+     * @param asyncTaskInstanceId 异步任务实例ID
+     */
     @Transactional
     public void run(String asyncTaskInstanceId) {
         this.asyncTaskInstanceRepository.findById(asyncTaskInstanceId)
@@ -112,7 +145,12 @@ public class AsyncTaskInstanceInternalApplication {
                 });
     }
 
-    // 任务重试
+    /**
+     * 重试异步任务实例
+     *
+     * @param instanceId 流程实例ID
+     * @param taskRef    任务引用
+     */
     @Transactional
     public void retry(String instanceId, String taskRef) {
         var workflowInstance = this.workflowInstanceRepository.findById(instanceId)
@@ -125,7 +163,12 @@ public class AsyncTaskInstanceInternalApplication {
         this.asyncTaskInstanceRepository.retryById(asyncTaskInstance, version);
     }
 
-    // 任务忽略
+    /**
+     * 忽略异步任务实例
+     *
+     * @param instanceId 流程实例ID
+     * @param taskRef    任务引用
+     */
     @Transactional
     public void ignore(String instanceId, String taskRef) {
         var workflowInstance = this.workflowInstanceRepository.findById(instanceId)
@@ -137,7 +180,15 @@ public class AsyncTaskInstanceInternalApplication {
         this.asyncTaskInstanceRepository.ignoreById(asyncTaskInstance);
     }
 
-    // 任务已失败命令
+    /**
+     * 停止异步任务实例
+     * <p>
+     * 若流程已终止则标记任务为失败，否则将任务挂起
+     * </p>
+     *
+     * @param triggerId           触发器ID
+     * @param asyncTaskInstanceId 异步任务实例ID
+     */
     @Transactional
     public void stop(String triggerId, String asyncTaskInstanceId) {
         var workflowInstance = this.workflowInstanceRepository.findByTriggerId(triggerId)
@@ -159,7 +210,11 @@ public class AsyncTaskInstanceInternalApplication {
                 });
     }
 
-    // 任务已成功命令
+    /**
+     * 标记异步任务实例为成功状态
+     *
+     * @param asyncTaskInstanceId 异步任务实例ID
+     */
     @Transactional
     public void succeed(String asyncTaskInstanceId) {
         this.asyncTaskInstanceRepository.findById(asyncTaskInstanceId)

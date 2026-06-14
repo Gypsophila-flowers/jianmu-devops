@@ -41,27 +41,45 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
+ * 任务实例内部应用服务
+ * <p>
+ * 属于application模块service/internal包，负责任务实例的内部生命周期管理。
+ * 核心功能包括：任务实例的创建/执行成功/执行失败/运行/终止、
+ * Volume任务创建、End任务激活、输出参数处理等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class TaskInstanceInternalApplication
- * @description TaskInstanceInternalApplication
- * @create 2021-10-21 15:25
  */
 @Service
 @Slf4j
 public class TaskInstanceInternalApplication {
+    /** 任务实例仓储 */
     private final TaskInstanceRepository taskInstanceRepository;
+    /** 流程定义仓储 */
     private final WorkflowRepository workflowRepository;
+    /** 实例领域服务 */
     private final InstanceDomainService instanceDomainService;
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
+    /** 参数领域服务 */
     private final ParameterDomainService parameterDomainService;
+    /** 触发器事件仓储 */
     private final TriggerEventRepository triggerEventRepository;
+    /** 实例参数仓储 */
     private final InstanceParameterRepository instanceParameterRepository;
+    /** 节点定义查询API */
     private final NodeDefApi nodeDefApi;
+    /** 表达式语言服务 */
     private final ExpressionLanguage expressionLanguage;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
+    /** 文件监控服务 */
     private final MonitoringFileService monitoringFileService;
+    /** 异步任务实例仓储 */
     private final AsyncTaskInstanceRepository asyncTaskInstanceRepository;
+    /** 缓存卷仓储 */
     private final VolumeRepository volumeRepository;
+    /** 事件发布器 */
     private final Publisher publisher;
 
     public TaskInstanceInternalApplication(
@@ -96,10 +114,23 @@ public class TaskInstanceInternalApplication {
         this.publisher = publisher;
     }
 
+    /**
+     * 查找所有运行中的任务
+     *
+     * @return 运行中的任务实例列表
+     */
     public List<TaskInstance> findRunningTask() {
         return this.taskInstanceRepository.findRunningTask();
     }
 
+    /**
+     * 创建任务实例
+     * <p>
+     * 根据激活命令创建任务实例，计算任务参数，保存输入参数和任务实例
+     * </p>
+     *
+     * @param cmd 任务激活命令
+     */
     @Transactional
     public void create(TaskActivatingCmd cmd) {
         var workflow = this.workflowRepository.findByRefAndVersion(cmd.getWorkflowRef(), cmd.getWorkflowVersion())
@@ -193,6 +224,14 @@ public class TaskInstanceInternalApplication {
         this.taskInstanceRepository.add(taskInstance);
     }
 
+    /**
+     * 创建Volume类型的任务实例
+     * <p>
+     * 为流程实例创建开始/结束任务实例和Volume记录
+     * </p>
+     *
+     * @param triggerId 触发器ID
+     */
     @Transactional
     public void createVolumeTask(String triggerId) {
         this.workflowInstanceRepository.findByTriggerId(triggerId)
@@ -231,7 +270,14 @@ public class TaskInstanceInternalApplication {
                 });
     }
 
-    // 激活end任务
+    /**
+     * 激活End任务
+     * <p>
+     * 检查流程中所有非End任务是否已完成，若完成则激活End任务
+     * </p>
+     *
+     * @param triggerId 触发器ID
+     */
     @Retryable(
             value = {DBException.OptimisticLocking.class},
             maxAttempts = 5,
@@ -263,6 +309,11 @@ public class TaskInstanceInternalApplication {
         this.commitEndEvent(triggerId);
     }
 
+    /**
+     * 提交End任务事件
+     *
+     * @param triggerId 触发器ID
+     */
     private void commitEndEvent(String triggerId) {
         this.taskInstanceRepository.findByTriggerId(triggerId).stream()
                 .filter(taskInstance -> taskInstance.getDefKey().equals("end") && taskInstance.getStatus() == InstanceStatus.INIT)
@@ -270,6 +321,11 @@ public class TaskInstanceInternalApplication {
                 .ifPresent(this.taskInstanceRepository::commitEvent);
     }
 
+    /**
+     * 终止任务实例
+     *
+     * @param asyncTaskInstanceId 异步任务实例ID
+     */
     @Transactional
     public void terminate(String asyncTaskInstanceId) {
         var taskInstance = this.taskInstanceRepository.findByBusinessIdAndMaxSerialNo(asyncTaskInstanceId)
@@ -284,6 +340,15 @@ public class TaskInstanceInternalApplication {
         }
     }
 
+    /**
+     * 处理任务执行成功
+     * <p>
+     * 解析输出参数，保存任务实例输出参数和参数值
+     * </p>
+     *
+     * @param taskInstanceId 任务实例ID
+     * @param resultFile     结果文件内容
+     */
     @Transactional
     public void executeSucceeded(String taskInstanceId, String resultFile) {
         TaskInstance taskInstance = this.taskInstanceRepository.findById(taskInstanceId)
@@ -317,6 +382,11 @@ public class TaskInstanceInternalApplication {
         this.taskInstanceRepository.saveSucceeded(taskInstance);
     }
 
+    /**
+     * 处理任务执行失败
+     *
+     * @param taskInstanceId 任务实例ID
+     */
     @Transactional
     public void executeFailed(String taskInstanceId) {
         TaskInstance taskInstance = this.taskInstanceRepository.findById(taskInstanceId)
@@ -338,6 +408,11 @@ public class TaskInstanceInternalApplication {
         this.taskInstanceRepository.updateStatus(taskInstance);
     }
 
+    /**
+     * 更新任务实例为运行中状态
+     *
+     * @param taskInstanceId 任务实例ID
+     */
     @Transactional
     public void running(String taskInstanceId) {
         TaskInstance taskInstance = this.taskInstanceRepository.findById(taskInstanceId)
@@ -346,6 +421,12 @@ public class TaskInstanceInternalApplication {
         this.taskInstanceRepository.updateStatus(taskInstance);
     }
 
+    /**
+     * 解析JSON结果文件
+     *
+     * @param resultFile 结果文件内容
+     * @return 解析后的参数映射
+     */
     private Map<String, Object> parseJson(String resultFile) {
         if (resultFile == null || resultFile.isBlank()) {
             throw new IllegalArgumentException("任务结果文件为空");
@@ -360,6 +441,15 @@ public class TaskInstanceInternalApplication {
         }
     }
 
+    /**
+     * 创建任务实例输入参数集合
+     *
+     * @param parameterMap    参数映射
+     * @param taskInstance    任务实例
+     * @param workflowType    流程类型
+     * @param nodeParameters  节点参数定义列表
+     * @return 实例参数集合
+     */
     private Set<InstanceParameter> createInstanceParameters(
             Map<String, Parameter<?>> parameterMap,
             TaskInstance taskInstance,
@@ -414,6 +504,13 @@ public class TaskInstanceInternalApplication {
         return instanceParameters;
     }
 
+    /**
+     * 创建内置输出参数（执行状态、开始时间、结束时间）
+     *
+     * @param taskInstance 任务实例
+     * @param workflowType 流程类型
+     * @return 内置输出参数映射
+     */
     private Map<InstanceParameter, Parameter<?>> createInnerOutputParameters(TaskInstance taskInstance, String workflowType) {
         Map<InstanceParameter, Parameter<?>> innerOutputParameters = new HashMap<>();
         var formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -470,6 +567,18 @@ public class TaskInstanceInternalApplication {
         return innerOutputParameters;
     }
 
+    /**
+     * 处理输出参数
+     * <p>
+     * 解析结果文件JSON，匹配节点定义的输出参数，创建实例输出参数
+     * </p>
+     *
+     * @param resultFile  结果文件内容
+     * @param nodeDef     节点定义
+     * @param workflowType 流程类型
+     * @param taskInstance 任务实例
+     * @return 输出参数映射
+     */
     private Map<InstanceParameter, Parameter<?>> handleOutputParameter(
             String resultFile,
             NodeDef nodeDef,

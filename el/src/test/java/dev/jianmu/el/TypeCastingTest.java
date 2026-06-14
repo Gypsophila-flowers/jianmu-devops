@@ -6,11 +6,22 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class TypeCastingTest
- * @description 隐式类型转换测试
+ * 隐式类型转换测试类。
+ * <p>
+ * 验证建木EL引擎对跨类型加号运算的隐式类型转换支持。
+ * 当加号（+）两端操作数类型不一致时，会自动将两个操作数转为字符串后拼接：
+ * <ul>
+ *   <li>数字 + 字符串：数字转为字符串后拼接</li>
+ *   <li>字符串 + 数字：数字转为字符串后拼接</li>
+ *   <li>布尔 + 字符串：布尔转为字符串后拼接</li>
+ *   <li>数字 + 布尔：两者均转为字符串后拼接</li>
+ * </ul>
+ * 注意：仅加号（+）支持隐式类型转换，其他运算符在类型不匹配时会抛出异常。
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-01 22:12
-*/
+ */
 @DisplayName("隐式类型转换测试")
 public class TypeCastingTest {
 

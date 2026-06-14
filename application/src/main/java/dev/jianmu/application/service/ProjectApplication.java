@@ -57,36 +57,64 @@ import java.util.stream.Collectors;
 import static dev.jianmu.application.service.ProjectGroupApplication.DEFAULT_PROJECT_GROUP_NAME;
 
 /**
+ * 项目应用服务
+ * <p>
+ * 属于application模块service包，负责项目的全生命周期管理。
+ * 核心功能包括：项目的创建/更新/删除/导入/同步、项目启停切换、
+ * 手动与Webhook触发、DSL解析与流程创建、执行记录自动清理、
+ * 项目回收站管理等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class ProjectApplication
- * @description ProjectApplication
- * @create 2021-05-15 22:13
  */
 @Service
 public class ProjectApplication {
+    /** 日志记录器 */
     private static final Logger logger = LoggerFactory.getLogger(ProjectApplication.class);
 
+    /** 项目仓储实现 */
     private final ProjectRepositoryImpl projectRepository;
+    /** Git仓库仓储 */
     private final GitRepoRepository gitRepoRepository;
+    /** 流程定义仓储 */
     private final WorkflowRepository workflowRepository;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
+    /** 异步任务实例仓储 */
     private final AsyncTaskInstanceRepository asyncTaskInstanceRepository;
+    /** 任务实例仓储 */
     private final TaskInstanceRepository taskInstanceRepository;
+    /** 节点定义查询API */
     private final NodeDefApi nodeDefApi;
+    /** Spring应用事件发布器 */
     private final ApplicationEventPublisher publisher;
+    /** JGit服务 */
     private final JgitService jgitService;
+    /** 项目分组关联仓储 */
     private final ProjectLinkGroupRepository projectLinkGroupRepository;
+    /** 项目组仓储 */
     private final ProjectGroupRepository projectGroupRepository;
+    /** 全局配置属性 */
     private final GlobalProperties globalProperties;
+    /** 触发器事件仓储 */
     private final TriggerEventRepository triggerEventRepository;
+    /** 项目最近执行记录仓储 */
     private final ProjectLastExecutionRepository projectLastExecutionRepository;
+    /** 实例参数仓储 */
     private final InstanceParameterRepository instanceParameterRepository;
+    /** 存储服务 */
     private final StorageService storageService;
+    /** Web请求仓储 */
     private final WebRequestRepository webRequestRepository;
+    /** 触发器仓储 */
     private final TriggerRepository triggerRepository;
+    /** 密钥凭证管理器 */
     private final CredentialManager credentialManager;
+    /** 表达式语言服务 */
     private final ExpressionLanguage expressionLanguage;
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
+    /** 回收站项目仓储 */
     private final TrashProjectRepository trashProjectRepository;
 
     public ProjectApplication(
@@ -137,6 +165,12 @@ public class ProjectApplication {
         this.trashProjectRepository = trashProjectRepository;
     }
 
+    /**
+     * 切换项目启用状态
+     *
+     * @param projectId 项目ID
+     * @param enabled   是否启用
+     */
     public void switchEnabled(String projectId, boolean enabled) {
         var project = this.projectRepository.findById(projectId)
                 .orElseThrow(() -> new DataNotFoundException("未找到该项目，项目id: " + projectId));
@@ -144,6 +178,14 @@ public class ProjectApplication {
         this.projectRepository.updateByWorkflowRef(project);
     }
 
+    /**
+     * 触发项目执行
+     *
+     * @param projectId    项目ID
+     * @param triggerId    触发器ID
+     * @param triggerType  触发类型
+     * @param occurredTime 发生时间
+     */
     public void trigger(String projectId, String triggerId, String triggerType, LocalDateTime occurredTime) {
         MDC.put("triggerId", triggerId);
         var project = this.projectRepository.findById(projectId)
@@ -159,6 +201,13 @@ public class ProjectApplication {
         this.publisher.publishEvent(triggerEvent);
     }
 
+    /**
+     * 手动触发项目执行
+     *
+     * @param projectId    项目ID
+     * @param triggerParam 触发参数映射
+     * @return 触发事件
+     */
     @Transactional
     public TriggerEvent triggerByManual(String projectId, Map<String, Object> triggerParam) {
         var project = this.projectRepository.findById(projectId)
@@ -338,6 +387,12 @@ public class ProjectApplication {
                 .build();
     }
 
+    /**
+     * 从Git仓库导入项目
+     *
+     * @param gitRepo       Git仓库配置
+     * @param projectGroupId 目标项目组ID
+     */
     @Transactional
     public void importProject(GitRepo gitRepo, String projectGroupId) {
         var dslText = this.jgitService.readDsl(gitRepo.getId(), gitRepo.getDslPath());
@@ -389,6 +444,11 @@ public class ProjectApplication {
         this.publisher.publishEvent(new CreatedEvent(project.getId()));
     }
 
+    /**
+     * 同步Git仓库中的项目DSL
+     *
+     * @param projectId 项目ID
+     */
     @Transactional
     public void syncProject(String projectId) {
         logger.info("开始同步Git仓库中的DSL");
@@ -450,6 +510,13 @@ public class ProjectApplication {
         }
     }
 
+    /**
+     * 创建项目
+     *
+     * @param dslText        DSL文本
+     * @param projectGroupId 项目组ID
+     * @return 创建的项目对象
+     */
     @Transactional
     public Project createProject(String dslText, String projectGroupId) {
         // 解析DSL,语法检查
@@ -508,6 +575,13 @@ public class ProjectApplication {
         ));
     }
 
+    /**
+     * 更新项目DSL
+     *
+     * @param dslId         项目ID
+     * @param dslText       新的DSL文本
+     * @param projectGroupId 项目组ID
+     */
     @Transactional
     public void updateProject(String dslId, String dslText, String projectGroupId) {
         Project project = this.projectRepository.findById(dslId)
@@ -595,6 +669,14 @@ public class ProjectApplication {
         return newDsl;
     }
 
+    /**
+     * 根据ID删除项目
+     * <p>
+     * 若有流程正在执行则不允许删除，删除后项目移入回收站
+     * </p>
+     *
+     * @param id 项目ID
+     */
     @Transactional
     public void deleteById(String id) {
         Project project = this.projectRepository.findById(id)
@@ -617,6 +699,9 @@ public class ProjectApplication {
         this.publisher.publishEvent(new TrashEvent(project.getId()));
     }
 
+    /**
+     * 自动清理过期的执行记录
+     */
     @Transactional
     public void autoClean() {
         // 是否需要自动清理
@@ -685,31 +770,77 @@ public class ProjectApplication {
         }
     }
 
+    /**
+     * 查询所有项目
+     *
+     * @return 项目列表
+     */
     public List<Project> findAll() {
         return this.projectRepository.findAll();
     }
 
+    /**
+     * 根据ID查找项目
+     *
+     * @param dslId 项目ID
+     * @return 包含项目的Optional
+     */
     public Optional<Project> findById(String dslId) {
         return this.projectRepository.findById(dslId);
     }
 
+    /**
+     * 根据引用和版本查找流程定义
+     *
+     * @param ref     流程引用
+     * @param version 流程版本
+     * @return 流程定义对象
+     */
     public Workflow findByRefAndVersion(String ref, String version) {
         return this.workflowRepository.findByRefAndVersion(ref, version)
                 .orElseThrow(() -> new DataNotFoundException("未找到该Workflow"));
     }
 
+    /**
+     * 根据ID查找Git仓库配置
+     *
+     * @param gitRepoId Git仓库ID
+     * @return Git仓库配置对象
+     */
     public GitRepo findGitRepoById(String gitRepoId) {
         return this.gitRepoRepository.findById(gitRepoId).orElseThrow(() -> new DataNotFoundException("未找到该Git库"));
     }
 
+    /**
+     * 根据项目组ID分页查询项目
+     *
+     * @param pageNum        页码
+     * @param pageSize       每页大小
+     * @param projectGroupId 项目组ID
+     * @param workflowName   流程名称（模糊查询）
+     * @param sortType       排序类型
+     * @return 项目视图分页信息
+     */
     public PageInfo<ProjectVo> findPageByGroupId(Integer pageNum, Integer pageSize, String projectGroupId, String workflowName, String sortType) {
         return this.projectRepository.findPageByGroupId(pageNum, pageSize, projectGroupId, workflowName, sortType);
     }
 
+    /**
+     * 根据ID列表批量查询项目视图
+     *
+     * @param ids 项目ID列表
+     * @return 项目视图列表
+     */
     public List<ProjectVo> findByIds(List<String> ids) {
         return this.projectRepository.findVoByIdIn(ids);
     }
 
+    /**
+     * 根据流程引用查找最新版本的流程定义
+     *
+     * @param ref 流程引用
+     * @return 流程定义对象
+     */
     public Workflow findLastWorkflowByRef(String ref) {
         var project = this.projectRepository.findByWorkflowRef(ref)
                 .orElseThrow(() -> new DataNotFoundException("未找到该Workflow"));
@@ -717,6 +848,11 @@ public class ProjectApplication {
                 .orElseThrow(() -> new DataNotFoundException("未找到该Workflow"));
     }
 
+    /**
+     * 彻底删除回收站中的项目及其关联数据
+     *
+     * @param projectId 项目ID
+     */
     @Transactional
     public void trashProject(String projectId) {
         var project = this.trashProjectRepository.findById(projectId)

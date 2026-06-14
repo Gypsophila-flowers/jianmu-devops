@@ -8,11 +8,14 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 /**
- * @class GitRepoRepositoryImpl
- * @description GitRepoRepositoryImpl
+ * Git 仓库仓储实现类
+ * <p>
+ * 属于 infrastructure 模块 mybatis.project 子包，基于 MyBatis 实现 {@link GitRepoRepository}。
+ * 提供 Git 仓库配置的增删查功能。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-05-14 15:21
-*/
+ */
 @Repository
 public class GitRepoRepositoryImpl implements GitRepoRepository {
     private final GitRepoMapper gitRepoMapper;
@@ -21,15 +24,33 @@ public class GitRepoRepositoryImpl implements GitRepoRepository {
         this.gitRepoMapper = gitRepoMapper;
     }
 
+    /**
+     * 新增项目
+     * @param gitRepo
+     * @return 查询结果
+     */
+
     @Override
     public void add(GitRepo gitRepo) {
         this.gitRepoMapper.add(gitRepo);
     }
 
+    /**
+     * 新增项目
+     * @param id
+     * @return 查询结果
+     */
+
     @Override
     public void deleteById(String id) {
         this.gitRepoMapper.deleteById(id);
     }
+
+    /**
+     * 新增项目
+     * @param id
+     * @return 查询结果
+     */
 
     @Override
     public Optional<GitRepo> findById(String id) {

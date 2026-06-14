@@ -5,11 +5,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * @class RegistryProperties
- * @description RegistryProperties
+ * 节点定义注册中心配置属性类
+ * <p>
+ * 属于 infrastructure 模块 client 子包，绑定以 "registry" 为前缀的配置项。
+ * 配置注册中心的版本、类型、URL 和认证信息。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-06-21 12:31
-*/
+ */
 @Data
 @Component
 @ConfigurationProperties(prefix = "registry")

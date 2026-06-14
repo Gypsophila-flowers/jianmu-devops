@@ -6,11 +6,22 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class BooleanTest
- * @description 布尔值测试
+ * 布尔值运算测试类。
+ * <p>
+ * 验证建木EL引擎对布尔类型表达式的支持，包括：
+ * <ul>
+ *   <li>相等比较（==）：true == true, false == false</li>
+ *   <li>不等比较（!=）：true != false, false != true</li>
+ *   <li>逻辑非（!）：!true, !false</li>
+ *   <li>逻辑与（&&）：各种真假组合</li>
+ *   <li>逻辑或（||）：各种真假组合</li>
+ *   <li>复合运算：&& 和 || 的优先级和结合性</li>
+ * </ul>
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-01 12:48
-*/
+ */
 @DisplayName("布尔值运算测试")
 public class BooleanTest {
 

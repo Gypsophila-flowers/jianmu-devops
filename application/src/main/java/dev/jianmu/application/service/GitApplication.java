@@ -15,19 +15,29 @@ import org.springframework.stereotype.Service;
 import java.util.Map;
 
 /**
- * @class GitApplication
- * @description GitApplication
+ * Git应用服务
+ * <p>
+ * 属于application模块service包，负责Git仓库的克隆与同步操作。
+ * 核心功能包括：Git仓库文件列表查询、项目Git仓库同步、
+ * 支持SSH和HTTPS两种认证方式的仓库克隆等。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-05-14 11:19
-*/
+ */
 @Service
 public class GitApplication {
+    /** 日志记录器 */
     private static final Logger logger = LoggerFactory.getLogger(GitApplication.class);
 
+    /** 项目仓储实现 */
     private final ProjectRepositoryImpl projectRepository;
+    /** Git仓库仓储 */
     private final GitRepoRepository gitRepoRepository;
+    /** 密钥凭证管理器 */
     private final CredentialManager credentialManager;
+    /** Spring应用事件发布器 */
     private final ApplicationEventPublisher publisher;
+    /** JGit服务 */
     private final JgitService jgitService;
 
     public GitApplication(
@@ -44,10 +54,21 @@ public class GitApplication {
         this.jgitService = jgitService;
     }
 
+    /**
+     * 列出Git仓库目录下的文件
+     *
+     * @param dir 目录路径
+     * @return 文件名与是否为目录的映射
+     */
     public Map<String, Boolean> listFiles(String dir) {
         return jgitService.listFiles(dir);
     }
 
+    /**
+     * 同步项目的Git仓库
+     *
+     * @param projectId 项目ID
+     */
     public void syncGitRepo(String projectId) {
         var project = this.projectRepository.findById(projectId)
                 .orElseThrow(() -> new DataNotFoundException("未找到该项目"));
@@ -57,6 +78,14 @@ public class GitApplication {
         this.publisher.publishEvent(projectId);
     }
 
+    /**
+     * 克隆Git仓库
+     * <p>
+     * 根据仓库凭证类型自动选择无认证、SSH密钥或HTTPS用户名密码方式克隆
+     * </p>
+     *
+     * @param gitRepo Git仓库配置对象
+     */
     public void cloneGitRepo(GitRepo gitRepo) {
         var credential = gitRepo.getCredential();
         if (null == credential.getType()) {

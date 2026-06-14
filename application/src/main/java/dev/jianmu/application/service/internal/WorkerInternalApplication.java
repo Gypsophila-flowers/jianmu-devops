@@ -63,36 +63,61 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
+ * Worker内部应用服务
+ * <p>
+ * 属于application模块service/internal包，负责Worker的内部生命周期管理及任务调度。
+ * 核心功能包括：Worker注册/上下线、任务分发与拉取、容器规格构建、
+ * 任务状态更新、K8s Unit构建、任务日志写入等。
+ * </p>
+ *
  * @author Daihw
- * @class WorkerInternalApplication
- * @description WorkerInternalApplication
- * @create 2022/5/27 10:46 上午
  */
 @Slf4j
 @Service
 public class WorkerInternalApplication {
     private static final Logger logger = LoggerFactory.getLogger(WorkerInternalApplication.class);
+    /** Shell脚本选项，遇到错误立即退出 */
     private final String optionScript = "set -e";
+    /** Shell脚本调试跟踪开关 */
     private final String traceScript = "\nset -x";
+    /** Shell脚本格式模板 */
     private final String script = "\n%s";
 
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
+    /** 参数领域服务 */
     private final ParameterDomainService parameterDomainService;
+    /** 密钥凭证管理器 */
     private final CredentialManager credentialManager;
+    /** 节点定义查询API */
     private final NodeDefApi nodeDefApi;
+    /** Worker仓储 */
     private final WorkerRepository workerRepository;
+    /** Spring应用事件发布器 */
     private final ApplicationEventPublisher applicationEventPublisher;
+    /** 实例参数仓储 */
     private final InstanceParameterRepository instanceParameterRepository;
+    /** 触发器事件仓储 */
     private final TriggerEventRepository triggerEventRepository;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
+    /** 任务实例仓储 */
     private final TaskInstanceRepository taskInstanceRepository;
+    /** JSON序列化工具 */
     private final ObjectMapper objectMapper;
+    /** 文件监控服务 */
     private final MonitoringFileService monitoringFileService;
+    /** 全局配置属性 */
     private final GlobalProperties globalProperties;
+    /** 流程定义仓储 */
     private final WorkflowRepository workflowRepository;
+    /** 异步任务实例仓储 */
     private final AsyncTaskInstanceRepository asyncTaskInstanceRepository;
+    /** 表达式语言服务 */
     private final ExpressionLanguage expressionLanguage;
+    /** 事件发布器 */
     private final Publisher publisher;
+    /** 缓存卷仓储 */
     private final VolumeRepository volumeRepository;
 
     public WorkerInternalApplication(
@@ -135,6 +160,14 @@ public class WorkerInternalApplication {
         this.volumeRepository = volumeRepository;
     }
 
+    /**
+     * Worker注册加入
+     * <p>
+     * 若Worker已存在则更新信息，否则新增Worker记录
+     * </p>
+     *
+     * @param worker Worker聚合对象
+     */
     @Transactional
     public void join(Worker worker) {
         this.workerRepository.findById(worker.getId()).ifPresentOrElse(
@@ -143,6 +176,11 @@ public class WorkerInternalApplication {
         );
     }
 
+    /**
+     * Worker上线
+     *
+     * @param workerId Worker ID
+     */
     @Transactional
     public void online(String workerId) {
         var worker = this.workerRepository.findById(workerId)
@@ -151,6 +189,11 @@ public class WorkerInternalApplication {
         this.workerRepository.updateStatus(worker);
     }
 
+    /**
+     * Worker下线
+     *
+     * @param workerId Worker ID
+     */
     @Transactional
     public void offline(String workerId) {
         var worker = this.workerRepository.findById(workerId)
@@ -159,6 +202,14 @@ public class WorkerInternalApplication {
         this.workerRepository.updateStatus(worker);
     }
 
+    /**
+     * 分发任务到Worker
+     * <p>
+     * 根据任务类型和Worker标签选择合适的Worker，将任务实例分配给Worker执行
+     * </p>
+     *
+     * @param event 任务实例创建事件
+     */
     @Transactional
     public void dispatchTask(TaskInstanceCreatedEvent event) {
         var taskInstance = this.taskInstanceRepository.findById(event.getTaskInstanceId())
@@ -212,6 +263,12 @@ public class WorkerInternalApplication {
         }
     }
 
+    /**
+     * 查找缓存卷所在的Worker ID
+     *
+     * @param taskInstance 任务实例
+     * @return 缓存卷所在Worker ID，若无可用缓存则返回null
+     */
     private String findCacheWorkerId(TaskInstance taskInstance) {
         var volumes = this.volumeRepository.findByWorkflowRef(taskInstance.getWorkflowRef()).stream()
                 .filter(dev.jianmu.task.aggregate.Volume::isAvailable)
@@ -219,6 +276,15 @@ public class WorkerInternalApplication {
         return volumes.isEmpty() ? null : volumes.get(0).getWorkerId();
     }
 
+    /**
+     * 获取流程实例对应的Worker标签列表
+     * <p>
+     * 解析流程定义中的标签表达式，结合全局参数和触发事件参数计算实际标签值
+     * </p>
+     *
+     * @param workflowInstance 流程实例
+     * @return Worker标签列表
+     */
     private List<String> getWorkerTag(WorkflowInstance workflowInstance) {
         var workflow = this.workflowRepository.findByRefAndVersion(workflowInstance.getWorkflowRef(), workflowInstance.getWorkflowVersion())
                 .orElseThrow(() -> new RuntimeException(String.format("无法找到对应的流程定义: %s, %s", workflowInstance.getWorkflowRef(), workflowInstance.getWorkflowVersion())));
@@ -258,14 +324,36 @@ public class WorkerInternalApplication {
         }).collect(Collectors.toList());
     }
 
+    /**
+     * Worker拉取待执行任务
+     *
+     * @param workerId Worker ID
+     * @return 包含任务实例的Optional
+     */
     public Optional<TaskInstance> pullTasks(String workerId) {
         return this.taskInstanceRepository.findByWorkerIdAndTriggerIdLimit(workerId, null);
     }
 
+    /**
+     * K8s Worker拉取指定触发器的待执行任务
+     *
+     * @param workerId  Worker ID
+     * @param triggerId 触发器ID
+     * @return 包含任务实例的Optional
+     */
     public Optional<TaskInstance> pullKubeTasks(String workerId, String triggerId) {
         return this.taskInstanceRepository.findByWorkerIdAndTriggerIdLimit(workerId, triggerId);
     }
 
+    /**
+     * 获取任务实例的容器规格定义
+     * <p>
+     * 根据节点定义构建容器规格，包括环境变量、密钥、挂载卷、入口命令等
+     * </p>
+     *
+     * @param taskInstance 任务实例
+     * @return 容器规格对象
+     */
     public ContainerSpec getContainerSpec(TaskInstance taskInstance) {
         // 查找节点定义
         var nodeDef = this.nodeDefApi.findByType(taskInstance.getDefKey());
@@ -355,6 +443,15 @@ public class WorkerInternalApplication {
         return newSpec;
     }
 
+    /**
+     * 创建Shell脚本
+     * <p>
+     * 将命令列表拼接为完整的Shell脚本，包含错误退出选项和调试跟踪
+     * </p>
+     *
+     * @param commands Shell命令列表
+     * @return 完整的Shell脚本字符串
+     */
     private String createScript(List<String> commands) {
         var sb = new StringBuilder();
         sb.append(optionScript);
@@ -367,6 +464,13 @@ public class WorkerInternalApplication {
         return sb.toString();
     }
 
+    /**
+     * 构建参数映射表
+     *
+     * @param instanceParameters 实例参数列表
+     * @param parameters         参数列表
+     * @return 参数引用到参数值的映射
+     */
     private Map<String, String> getParameterMap(List<InstanceParameter> instanceParameters, List<Parameter> parameters) {
         var parameterMap = instanceParameters.stream()
                 .map(instanceParameter -> Map.entry(
@@ -379,6 +483,17 @@ public class WorkerInternalApplication {
         return this.parameterDomainService.createNoSecParameterMap(parameterMap, parameters);
     }
 
+    /**
+     * 获取密钥参数集合
+     * <p>
+     * 从参数中提取SECRET类型参数，查找密钥值并构建Worker密钥对象
+     * </p>
+     *
+     * @param isShellNode       是否为Shell节点
+     * @param instanceParameters 实例参数列表
+     * @param parameters         参数列表
+     * @return Worker密钥集合
+     */
     private HashSet<WorkerSecret> getSecretParameterSet(boolean isShellNode, List<InstanceParameter> instanceParameters, List<Parameter> parameters) {
         var secretParameters = parameters.stream()
                 .filter(parameter -> parameter instanceof SecretParameter)
@@ -403,6 +518,12 @@ public class WorkerInternalApplication {
         return secretSet;
     }
 
+    /**
+     * 查找密钥键值对
+     *
+     * @param parameter 密钥类型参数
+     * @return 包含密钥键值对的Optional
+     */
     private Optional<KVPair> findSecret(Parameter<?> parameter) {
         // 处理密钥类型参数, 获取值后转换为String类型参数
         var strings = parameter.getStringValue().split("\\.");
@@ -410,10 +531,14 @@ public class WorkerInternalApplication {
     }
 
     /**
-     * 设置一些通用参数到环境变量,方便在DSL中使用
+     * 设置通用环境变量，方便在DSL中使用
      *
-     * @param worker
-     * @return
+     * @param worker     Worker对象
+     * @param triggerId  触发器ID
+     * @param businessId 业务ID
+     * @param defKey     节点定义Key
+     * @param taskRef    任务引用
+     * @return 环境变量映射
      */
     private HashMap<String, String> getEnvVariable(Worker worker, String triggerId, String businessId, String defKey, String taskRef) {
 
@@ -456,15 +581,24 @@ public class WorkerInternalApplication {
         return env;
     }
 
+    /**
+     * 格式化时间
+     *
+     * @param time LocalDateTime对象
+     * @return 格式化后的时间字符串
+     */
     private String formatTime(LocalDateTime time) {
         return time == null ? "" : time.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
     /**
-     * 添加新的环境变量,以为JIANMU_开头的变量,都复制一份以为JM_开头的变量
+     * 添加兼容性环境变量
+     * <p>
+     * 将以JIANMU_开头的变量复制一份以JM_开头的变量，保持向后兼容
+     * </p>
      *
-     * @param parameterMap
-     * @return
+     * @param parameterMap 原始参数映射
+     * @return 添加兼容变量后的参数映射
      */
     private Map<String, String> addFeatureParam(Map<String, String> parameterMap) {
         var oldParameterMap = new HashMap<>(parameterMap);
@@ -480,6 +614,15 @@ public class WorkerInternalApplication {
         return parameterMap;
     }
 
+    /**
+     * Worker接受任务
+     *
+     * @param response   HTTP响应
+     * @param workerId   Worker ID
+     * @param businessId 业务ID
+     * @param version    任务版本号
+     * @return 被接受的任务实例，若冲突则返回null
+     */
     @Transactional
     public TaskInstance acceptTask(HttpServletResponse response, String workerId, String businessId, int version) {
         var taskInstance = this.taskInstanceRepository.findByBusinessIdAndVersion(businessId, version)
@@ -499,6 +642,19 @@ public class WorkerInternalApplication {
         return taskInstance;
     }
 
+    /**
+     * 更新任务实例状态
+     * <p>
+     * 根据Worker上报的状态（RUNNING/FAILED/SUCCEED）发布相应的事件
+     * </p>
+     *
+     * @param workerId   Worker ID
+     * @param businessId 业务ID
+     * @param status     任务状态
+     * @param resultFile 结果文件路径
+     * @param errorMsg   错误信息
+     * @param exitCode   退出码
+     */
     @Transactional
     public void updateTaskInstance(String workerId, String businessId, String status, String resultFile, String errorMsg, Integer exitCode) {
         var taskInstance = this.taskInstanceRepository.findByBusinessIdAndMaxSerialNo(businessId)
@@ -528,6 +684,16 @@ public class WorkerInternalApplication {
         }
     }
 
+    /**
+     * 写入任务日志
+     *
+     * @param logWriter       日志写入器
+     * @param workerId        Worker ID
+     * @param taskInstanceId  任务实例ID
+     * @param content         日志内容
+     * @param number          日志行号
+     * @param timestamp       时间戳
+     */
     public void writeTaskLog(BufferedWriter logWriter, String workerId, String taskInstanceId, String content, Long number, Long timestamp) {
         if (content == null) {
             return;
@@ -541,7 +707,15 @@ public class WorkerInternalApplication {
         this.monitoringFileService.sendLog(taskInstanceId);
     }
 
-    // 获取k8s Unit
+    /**
+     * 获取K8s Unit定义
+     * <p>
+     * 根据任务实例类型（创建卷/删除卷/普通运行）构建对应的K8s Unit
+     * </p>
+     *
+     * @param taskInstance 任务实例
+     * @return K8s Unit对象
+     */
     public Unit findUnit(TaskInstance taskInstance) {
         if (taskInstance.isCreationVolume()) {
             return this.findCreateUnit(taskInstance);
@@ -569,6 +743,11 @@ public class WorkerInternalApplication {
         }
     }
 
+    /**
+     * 查找镜像拉取密钥
+     *
+     * @return Worker密钥对象，若未配置Registry地址则返回null
+     */
     private WorkerSecret findPullSecret() {
         if (this.globalProperties.getWorker().getRegistry().getAddress() == null) {
             return null;
@@ -591,6 +770,15 @@ public class WorkerInternalApplication {
                 .build();
     }
 
+    /**
+     * 构建创建卷类型的K8s Unit
+     * <p>
+     * 创建包含所有流程任务Runner的Unit，并添加keepalive保活容器
+     * </p>
+     *
+     * @param taskInstance 任务实例
+     * @return 创建卷类型的K8s Unit
+     */
     private Unit findCreateUnit(TaskInstance taskInstance) {
         var worker = this.workerRepository.findById(taskInstance.getWorkerId())
                 .orElseThrow(() -> new RuntimeException("未找到worker：" + taskInstance.getWorkerId()));
@@ -667,6 +855,13 @@ public class WorkerInternalApplication {
                 .build();
     }
 
+    /**
+     * 查找Unit中的密钥参数
+     *
+     * @param taskParameter 任务参数
+     * @param nodeDef       节点定义
+     * @return 包含Worker密钥的Optional
+     */
     private Optional<WorkerSecret> findUnitSecret(TaskParameter taskParameter, NodeDef nodeDef) {
         var parameter = Parameter.Type.SECRET.newParameter(this.findSecretByExpression(taskParameter.getExpression()));
         if (parameter.getStringValue().split("\\.").length == 2) {
@@ -683,6 +878,12 @@ public class WorkerInternalApplication {
         return Optional.empty();
     }
 
+    /**
+     * 从表达式中提取密钥标识
+     *
+     * @param paramValue 参数值表达式
+     * @return 密钥标识字符串，若格式不匹配则返回null
+     */
     private String findSecretByExpression(String paramValue) {
         Pattern pattern = Pattern.compile("^\\(\\(([a-zA-Z0-9_-]+\\.*[a-zA-Z0-9_-]+)\\)\\)$");
         Matcher matcher = pattern.matcher(paramValue);
@@ -692,6 +893,17 @@ public class WorkerInternalApplication {
         return null;
     }
 
+    /**
+     * 构建Unit中的Runner定义
+     *
+     * @param asyncTaskInstances 异步任务实例列表
+     * @param nodeDef            节点定义
+     * @param node               流程节点
+     * @param secretVars         密钥变量列表
+     * @param envs               环境变量映射
+     * @param worker             Worker对象
+     * @return Runner对象
+     */
     private Runner findUnitRunner(List<AsyncTaskInstance> asyncTaskInstances, NodeDef nodeDef, Node node, List<SecretVar> secretVars, Map<String, String> envs, Worker worker) {
         Runner runner;
         var asyncTaskInstance = asyncTaskInstances.stream()
@@ -777,6 +989,12 @@ public class WorkerInternalApplication {
 
     }
 
+    /**
+     * 构建当前运行任务的Runner定义
+     *
+     * @param taskInstance 任务实例
+     * @return Runner对象
+     */
     private Runner findCurrentRunner(TaskInstance taskInstance) {
         var containerSpec = this.getContainerSpec(taskInstance);
         var secrets = containerSpec.getSecrets().stream()
@@ -800,6 +1018,13 @@ public class WorkerInternalApplication {
                 .build();
     }
 
+    /**
+     * 根据触发器ID查找运行中的K8s Unit
+     *
+     * @param workerId  Worker ID
+     * @param triggerId 触发器ID
+     * @return K8s Unit对象
+     */
     public Unit findRunningTaskByTriggerId(String workerId, String triggerId) {
         var workflowInstance = this.workflowInstanceRepository.findByTriggerId(triggerId)
                 .orElseThrow(() -> new DataNotFoundException("未找到流程实例：" + triggerId));

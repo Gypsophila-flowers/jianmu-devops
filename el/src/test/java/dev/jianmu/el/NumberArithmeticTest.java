@@ -8,11 +8,23 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class NumberArithmeticTest
- * @description 数字数学运算测试
+ * 数字数学运算测试类。
+ * <p>
+ * 验证建木EL引擎对数字类型算术运算的支持，包括：
+ * <ul>
+ *   <li>加法运算：整数加法、小数加法、整数与小数混合加法</li>
+ *   <li>减法运算：整数减法、小数减法、整数与小数混合减法、负数结果</li>
+ *   <li>乘法运算：整数乘法、小数乘法、整数与小数混合乘法</li>
+ *   <li>除法运算：整数除法、小数除法（保留2位小数四舍五入）</li>
+ *   <li>取模运算：整数取模、小数取模</li>
+ *   <li>四则混合运算：含括号的复合算术表达式</li>
+ * </ul>
+ * 所有数字运算结果均以 BigDecimal 类型返回，确保精度。
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-01 13:54
-*/
+ */
 @DisplayName("数字数学运算测试")
 public class NumberArithmeticTest {
 

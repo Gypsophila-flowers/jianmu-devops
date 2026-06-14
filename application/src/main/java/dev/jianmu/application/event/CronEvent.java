@@ -6,16 +6,21 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * @class CronEvent
- * @description CronEvent
+ * Cron定时触发事件
+ * <p>
+ * 属于application模块event包，表示Cron定时触发器创建事件。
+ * 当项目触发类型为CRON时发布此事件，用于创建Cron调度任务。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-11-10 19:24
  */
 @Getter
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class CronEvent {
+    /** 项目ID */
     private String projectId;
+    /** Cron调度表达式 */
     private String schedule;
 }

@@ -9,19 +9,36 @@ import org.apache.ibatis.annotations.Select;
 import java.util.Optional;
 
 /**
- * @class TrashProjectMapper
- * @description TrashProjectMapper
+ * 回收站项目 Mapper 接口
+ * <p>
+ * 属于 infrastructure 模块 mapper.project 子包，提供回收站项目表的数据库操作。
+ * 支持已删除项目的增删查，用于项目恢复功能。
+ * </p>
+ *
  * @author Daihw
- * @create 2023/5/22 10:34 上午
  */
 public interface TrashProjectMapper {
+    /**
+     * 新增
+     * @return
+     */
+
     @Insert("insert into jianmu_trash_project(id, dsl_source, dsl_type, enabled, mutable, trigger_type, git_repo_id, workflow_name, workflow_description, workflow_ref, workflow_version, steps, dsl_text, created_time, last_modified_by, last_modified_time, concurrent) " +
         "values(#{id}, #{dslSource}, #{dslType}, #{enabled}, #{mutable}, #{triggerType}, #{gitRepoId}, #{workflowName}, #{workflowDescription}, #{workflowRef}, #{workflowVersion}, #{steps}, #{dslText}, #{createdTime}, #{lastModifiedBy}, #{lastModifiedTime}, #{concurrent})")
     void add(Project project);
 
+    /**
+     * 根据流程引用删除流程实例
+     * @param workflowRef 流程引用
+     */
     @Delete("delete from jianmu_trash_project where workflow_ref = #{workflowRef}")
     void deleteByWorkflowRef(String workflowRef);
 
+    /**
+     * 根据ID查找项目
+     * @param id 项目ID
+     * @return 查询结果
+     */
     @Select("select * from jianmu_trash_project where id = #{id}")
     @Result(column = "workflow_name", property = "workflowName")
     @Result(column = "workflow_description", property = "workflowDescription")

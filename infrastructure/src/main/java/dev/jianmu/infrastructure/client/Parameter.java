@@ -5,19 +5,28 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @class Parameter
- * @description Parameter
+ * 参数传输对象
+ * <p>
+ * 属于 infrastructure 模块 client 子包，用于与注册中心通信时的参数数据传输。
+ * 包含参数引用、名称、类型、描述和值。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-09-09 09:56
-*/
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class Parameter {
-    private String ref;
+    /** 参数名称 */
     private String name;
+    /** 参数引用 */
+    private String ref;
+    /** 参数描述 */
     private String description;
+    /** 参数类型 */
     private String type;
-    private Object value;
+    /** 是否必填 */
     private Boolean required;
+    /** 参数值 */
+    private Object value;
 }

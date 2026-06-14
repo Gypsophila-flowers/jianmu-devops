@@ -1,18 +1,21 @@
 package dev.jianmu.workflow.el;
 
 /**
- * @class EvaluationContext
- * @description The context for evaluating an expression.
+ * 表达式计算上下文，属于 workflow-core 模块表达式语言层。
+ * <p>
+ * 提供表达式计算所需的变量绑定环境，通过变量名称获取对应的参数值。
+ * 实现类负责管理变量与参数值之间的映射关系。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-01-30 19:49
-*/
+ * @since 2021-01-21
+ */
 public interface EvaluationContext {
     /**
-     * Returns the value of the variable with the given name.
+     * 根据变量名称获取对应的参数值。
      *
-     * @param variableName the name of the variable
-     * @return the variable value as Object, or {@code null} if the variable is
-     * not present
+     * @param variableName 变量名称
+     * @return 对应的参数值，若变量不存在则返回null
      */
     Object getVariable(String variableName);
 }

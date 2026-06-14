@@ -32,23 +32,44 @@ import java.util.concurrent.ThreadPoolExecutor;
 @Slf4j
 @Configuration
 public class AppConfig implements AsyncConfigurer, WebMvcConfigurer {
+    /** 日志记录器 */
     private static final Logger logger = LoggerFactory.getLogger(AppConfig.class);
 
+    /**
+     * 创建流程实例领域服务 Bean
+     *
+     * @return 流程实例领域服务实例
+     */
     @Bean
     public WorkflowInstanceDomainService createWorkflowInstanceDomainService() {
         return new WorkflowInstanceDomainService();
     }
 
+    /**
+     * 创建任务实例领域服务 Bean
+     *
+     * @return 任务实例领域服务实例
+     */
     @Bean
     public InstanceDomainService createInstanceDomainService() {
         return new InstanceDomainService();
     }
 
+    /**
+     * 创建参数领域服务 Bean
+     *
+     * @return 参数领域服务实例
+     */
     @Bean
     public ParameterDomainService createParameterDomainService() {
         return new ParameterDomainService();
     }
 
+    /**
+     * 创建允许 URL 编码斜线的 HTTP 防火墙 Bean
+     *
+     * @return 配置好的 HttpFirewall 实例
+     */
     @Bean
     public HttpFirewall allowUrlEncodedSlashHttpFirewall() {
         StrictHttpFirewall firewall = new StrictHttpFirewall();
@@ -56,6 +77,11 @@ public class AppConfig implements AsyncConfigurer, WebMvcConfigurer {
         return firewall;
     }
 
+    /**
+     * 获取异步任务执行器，配置核心线程数、最大线程数和队列容量
+     *
+     * @return 异步任务执行器
+     */
     @Bean
     @Override
     public Executor getAsyncExecutor() {
@@ -76,18 +102,41 @@ public class AppConfig implements AsyncConfigurer, WebMvcConfigurer {
         return executor;
     }
 
+    /**
+     * 获取异步方法未捕获异常处理器
+     *
+     * @return 异步异常处理器
+     */
     @Override
     public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
         return new SpringAsyncExceptionHandler();
     }
 
+    /**
+     * Spring 异步方法未捕获异常处理器
+     * <p>
+     * 当异步方法执行抛出未捕获异常时，记录错误日志。
+     * </p>
+     */
     static class SpringAsyncExceptionHandler implements AsyncUncaughtExceptionHandler {
+        /**
+         * 处理异步方法未捕获的异常
+         *
+         * @param throwable 异常对象
+         * @param method    发生异常的方法
+         * @param obj       方法的参数
+         */
         @Override
         public void handleUncaughtException(Throwable throwable, Method method, Object... obj) {
             logger.error("Async方法执行异常", throwable);
         }
     }
 
+    /**
+     * 创建 MVC 异步任务执行器
+     *
+     * @return MVC 任务执行器
+     */
     @Bean
     public ThreadPoolTaskExecutor mvcTaskExecutor() {
         ThreadPoolTaskExecutor taskExecutor = new ThreadPoolTaskExecutor();
@@ -96,11 +145,21 @@ public class AppConfig implements AsyncConfigurer, WebMvcConfigurer {
         return taskExecutor;
     }
 
+    /**
+     * 配置异步支持，设置任务执行器和超时时间
+     *
+     * @param configurer 异步支持配置器
+     */
     public void configureAsyncSupport(AsyncSupportConfigurer configurer) {
         configurer.setTaskExecutor(mvcTaskExecutor());
         configurer.setDefaultTimeout(60000L);
     }
 
+    /**
+     * 创建重试监听器 Bean，记录重试过程中的异常信息
+     *
+     * @return 重试监听器
+     */
     @Bean
     public RetryListener retryListener() {
         return new RetryListener() {

@@ -24,22 +24,49 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
+ * Gitlink平台OAuth2 API实现类
+ * <p>
+ * 所属模块：jianmu-oauth2
+ * <p>
+ * 实现OAuth2Api接口，封装与Gitlink（原Trustie）平台的OAuth2认证交互逻辑，
+ * 包括获取授权地址、获取访问令牌、获取用户信息、获取仓库信息、
+ * 获取仓库成员列表和获取分支列表等功能。
+ *
  * @author huangxi
- * @class GitlinkApi
- * @description GitlinkApi
  * @create 2021-06-30 14:08
  */
 @Component
 public class GitlinkApi implements OAuth2Api {
+    /**
+     * JSON对象映射器
+     */
     private final static ObjectMapper MAPPER = new ObjectMapper();
+    /**
+     * HTTP请求模板，用于调用Gitlink平台API
+     */
     private final RestTemplate restTemplate;
+    /**
+     * OAuth2配置属性，包含Gitlink平台的连接配置
+     */
     private final OAuth2Properties oAuth2Properties;
 
+    /**
+     * 构造函数，注入RestTemplate和OAuth2配置属性
+     *
+     * @param restTemplate      HTTP请求模板
+     * @param oAuth2Properties  OAuth2配置属性
+     */
     public GitlinkApi(RestTemplate restTemplate, OAuth2Properties oAuth2Properties) {
         this.restTemplate = restTemplate;
         this.oAuth2Properties = oAuth2Properties;
     }
 
+    /**
+     * 获取Gitlink平台的OAuth2授权地址
+     *
+     * @param redirectUri 回调地址，授权成功后重定向的URI
+     * @return Gitlink授权页面的完整URL
+     */
     @Override
     public String getAuthUrl(String redirectUri) {
         redirectUri = URLEncoder.encode(redirectUri, StandardCharsets.UTF_8);
@@ -51,6 +78,16 @@ public class GitlinkApi implements OAuth2Api {
                 "&response_type=" + responseType;
     }
 
+    /**
+     * 通过授权码获取Gitlink平台的访问令牌
+     *
+     * @param code        OAuth2授权码
+     * @param redirectUri 回调地址，需与获取授权码时一致
+     * @return 访问令牌字符串
+     * @throws GetTokenRequestParameterErrorException 请求参数错误时抛出
+     * @throws HttpServerException                     服务器端错误时抛出
+     * @throws JsonParseException                      JSON解析失败时抛出
+     */
     @Override
     public String getAccessToken(String code, String redirectUri) {
         // 封装请求条件
@@ -92,6 +129,15 @@ public class GitlinkApi implements OAuth2Api {
         return gitlinkTokenVo.getAccessToken();
     }
 
+    /**
+     * 通过访问令牌获取Gitlink平台用户信息
+     *
+     * @param token OAuth2访问令牌
+     * @return Gitlink用户信息值对象
+     * @throws AccessTokenDoesNotExistException 访问令牌无效或不存在时抛出
+     * @throws HttpServerException              服务器端错误时抛出
+     * @throws JsonParseException               JSON解析失败时抛出
+     */
     @Override
     public IUserInfoVo getUserInfo(String token) {
         HttpHeaders headers = new HttpHeaders();
@@ -125,6 +171,19 @@ public class GitlinkApi implements OAuth2Api {
         return gitlinkUserInfoVo;
     }
 
+    /**
+     * 获取Gitlink平台仓库详细信息
+     *
+     * @param accessToken   OAuth2访问令牌
+     * @param gitRepo       仓库名称
+     * @param gitRepoOwner  仓库所有者
+     * @return Gitlink仓库信息值对象
+     * @throws NoPermissionException  无权限访问仓库时抛出
+     * @throws HttpClientException    客户端请求错误时抛出
+     * @throws HttpServerException    服务器端错误时抛出
+     * @throws JsonParseException     JSON解析失败时抛出
+     * @throws UnKnownException       未知错误时抛出
+     */
     @Override
     public IRepoVo getRepo(String accessToken, String gitRepo, String gitRepoOwner) {
         HttpHeaders headers = new HttpHeaders();
@@ -162,6 +221,19 @@ public class GitlinkApi implements OAuth2Api {
         return gitlinkRepoVo;
     }
 
+    /**
+     * 获取Gitlink平台仓库成员列表
+     *
+     * @param accessToken   OAuth2访问令牌
+     * @param gitRepo       仓库名称
+     * @param gitRepoOwner  仓库所有者
+     * @return Gitlink仓库成员值对象列表
+     * @throws NoPermissionException  无权限访问仓库时抛出
+     * @throws HttpClientException    客户端请求错误时抛出
+     * @throws HttpServerException    服务器端错误时抛出
+     * @throws JsonParseException     JSON解析失败时抛出
+     * @throws UnKnownException       未知错误时抛出
+     */
     @Override
     public List<? extends IRepoMemberVo> getRepoMembers(String accessToken, String gitRepo, String gitRepoOwner) {
         HttpHeaders headers = new HttpHeaders();
@@ -200,6 +272,19 @@ public class GitlinkApi implements OAuth2Api {
         return gitlinkRepoMemberVo.getMembers();
     }
 
+    /**
+     * 获取Gitlink平台仓库所有分支
+     *
+     * @param accessToken   OAuth2访问令牌
+     * @param gitRepo       仓库名称
+     * @param gitRepoOwner  仓库所有者
+     * @return Gitlink分支信息值对象
+     * @throws NoPermissionException  无权限访问仓库时抛出
+     * @throws HttpClientException    客户端请求错误时抛出
+     * @throws HttpServerException    服务器端错误时抛出
+     * @throws JsonParseException     JSON解析失败时抛出
+     * @throws UnKnownException       未知错误时抛出
+     */
     @Override
     public IBranchesVo getBranches(String accessToken, String gitRepo, String gitRepoOwner) {
         HttpHeaders headers = new HttpHeaders();
@@ -244,6 +329,17 @@ public class GitlinkApi implements OAuth2Api {
                 .branches(branches).build();
     }
 
+    /**
+     * 检查用户是否为Gitlink平台指定组织的成员
+     * <p>
+     * 当前Gitlink平台暂不支持此功能，始终返回false
+     *
+     * @param accessToken OAuth2访问令牌
+     * @param org         组织标识
+     * @param userId      用户ID
+     * @param username    用户名
+     * @return 始终返回false
+     */
     @Override
     public boolean checkOrganizationMember(String accessToken, String org, String userId, String username) {
         return false;

@@ -5,48 +5,51 @@ package dev.jianmu.el.antlr4;
 import org.antlr.v4.runtime.tree.ParseTreeListener;
 
 /**
- * This interface defines a complete listener for a parse tree produced by
- * {@link JianMuElParser}.
+ * 建木表达式语言语法树监听器接口，由 ANTLR 4.9.1 从 JianMuEl.g4 语法文件自动生成。
+ * <p>
+ * 属于 el 模块的 antlr4 子包，定义了遍历 {@link JianMuElParser} 生成的语法分析树时
+ * 的进入和退出回调方法，包括等式、字面量、表达式和主要表达式四种语法节点。
+ * </p>
  */
 public interface JianMuElListener extends ParseTreeListener {
 	/**
-	 * Enter a parse tree produced by {@link JianMuElParser#equation}.
-	 * @param ctx the parse tree
+	 * 进入方程式规则节点时的回调方法。
+	 * @param ctx 方程式语法树上下文
 	 */
 	void enterEquation(JianMuElParser.EquationContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link JianMuElParser#equation}.
-	 * @param ctx the parse tree
+	 * 离开方程式规则节点时的回调方法。
+	 * @param ctx 方程式语法树上下文
 	 */
 	void exitEquation(JianMuElParser.EquationContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link JianMuElParser#literal}.
-	 * @param ctx the parse tree
+	 * 进入字面量规则节点时的回调方法。
+	 * @param ctx 字面量语法树上下文
 	 */
 	void enterLiteral(JianMuElParser.LiteralContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link JianMuElParser#literal}.
-	 * @param ctx the parse tree
+	 * 离开字面量规则节点时的回调方法。
+	 * @param ctx 字面量语法树上下文
 	 */
 	void exitLiteral(JianMuElParser.LiteralContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link JianMuElParser#expression}.
-	 * @param ctx the parse tree
+	 * 进入表达式规则节点时的回调方法。
+	 * @param ctx 表达式语法树上下文
 	 */
 	void enterExpression(JianMuElParser.ExpressionContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link JianMuElParser#expression}.
-	 * @param ctx the parse tree
+	 * 离开表达式规则节点时的回调方法。
+	 * @param ctx 表达式语法树上下文
 	 */
 	void exitExpression(JianMuElParser.ExpressionContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link JianMuElParser#primary}.
-	 * @param ctx the parse tree
+	 * 进入 primary 规则节点时的回调方法。
+	 * @param ctx primary 语法树上下文
 	 */
 	void enterPrimary(JianMuElParser.PrimaryContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link JianMuElParser#primary}.
-	 * @param ctx the parse tree
+	 * 离开 primary 规则节点时的回调方法。
+	 * @param ctx primary 语法树上下文
 	 */
 	void exitPrimary(JianMuElParser.PrimaryContext ctx);
 }

@@ -1,81 +1,136 @@
 package dev.jianmu.workflow.event.process;
 
 /**
+ * 任务运行事件，属于 workflow-core 模块事件层。
+ * <p>
+ * 当异步任务实例开始运行时发布此事件，继承自 {@link AsyncTaskInstanceEvent}。
+ * 表示任务实例已从激活状态转为运行状态。
+ * </p>
+ *
  * @author Ethan Liu
- * @program: workflow
- * @description 任务开始执行事件
- * @create 2021-01-23 20:09
+ * @since 2022-01-02
  */
 public class TaskRunningEvent extends AsyncTaskInstanceEvent {
-
-    private TaskRunningEvent() {
-    }
-
+    /**
+     * TaskRunningEvent构建器，使用Builder模式创建TaskRunningEvent实例。
+     */
     public static final class Builder {
-        // 流程定义唯一引用名称
-        protected String workflowRef;
-        // 流程定义版本
-        protected String workflowVersion;
-        // 流程实例ID
-        protected String workflowInstanceId;
-        // 触发器ID
-        protected String triggerId;
-        // 异步任务实例ID
-        protected String asyncTaskInstanceId;
-        // 节点唯一引用名称
-        protected String nodeRef;
-        // 节点类型
-        protected String nodeType;
+        /** 流程定义唯一引用名称 */
+        private String workflowRef;
+        /** 流程定义版本 */
+        private String workflowVersion;
+        /** 流程实例ID */
+        private String workflowInstanceId;
+        /** 触发器ID */
+        private String triggerId;
+        /** 异步任务实例ID */
+        private String asyncTaskInstanceId;
+        /** 节点唯一引用名称 */
+        private String nodeRef;
+        /** 节点类型 */
+        private String nodeType;
 
         private Builder() {
         }
 
+        /**
+         * 创建TaskRunningEvent构建器实例。
+         *
+         * @return 构建器实例
+         */
         public static Builder aTaskRunningEvent() {
             return new Builder();
         }
 
+        /**
+         * 设置流程定义唯一引用名称。
+         *
+         * @param workflowRef 流程定义引用名称
+         * @return 构建器实例
+         */
         public Builder workflowRef(String workflowRef) {
             this.workflowRef = workflowRef;
             return this;
         }
 
+        /**
+         * 设置流程定义版本。
+         *
+         * @param workflowVersion 流程定义版本
+         * @return 构建器实例
+         */
         public Builder workflowVersion(String workflowVersion) {
             this.workflowVersion = workflowVersion;
             return this;
         }
 
+        /**
+         * 设置流程实例ID。
+         *
+         * @param workflowInstanceId 流程实例ID
+         * @return 构建器实例
+         */
         public Builder workflowInstanceId(String workflowInstanceId) {
             this.workflowInstanceId = workflowInstanceId;
             return this;
         }
 
+        /**
+         * 设置触发器ID。
+         *
+         * @param triggerId 触发器ID
+         * @return 构建器实例
+         */
         public Builder triggerId(String triggerId) {
             this.triggerId = triggerId;
             return this;
         }
 
+        /**
+         * 设置异步任务实例ID。
+         *
+         * @param asyncTaskInstanceId 异步任务实例ID
+         * @return 构建器实例
+         */
         public Builder asyncTaskInstanceId(String asyncTaskInstanceId) {
             this.asyncTaskInstanceId = asyncTaskInstanceId;
             return this;
         }
 
+        /**
+         * 设置节点唯一引用名称。
+         *
+         * @param nodeRef 节点引用名称
+         * @return 构建器实例
+         */
         public Builder nodeRef(String nodeRef) {
             this.nodeRef = nodeRef;
             return this;
         }
 
+        /**
+         * 设置节点类型。
+         *
+         * @param nodeType 节点类型
+         * @return 构建器实例
+         */
         public Builder nodeType(String nodeType) {
             this.nodeType = nodeType;
             return this;
         }
 
+        /**
+         * 构建TaskRunningEvent实例。
+         *
+         * @return 构建完成的事件实例
+         */
         public TaskRunningEvent build() {
             TaskRunningEvent taskRunningEvent = new TaskRunningEvent();
-            taskRunningEvent.workflowInstanceId = this.workflowInstanceId;
-            taskRunningEvent.asyncTaskInstanceId = this.asyncTaskInstanceId;
-            taskRunningEvent.triggerId = this.triggerId;
             taskRunningEvent.workflowRef = this.workflowRef;
             taskRunningEvent.workflowVersion = this.workflowVersion;
+            taskRunningEvent.workflowInstanceId = this.workflowInstanceId;
+            taskRunningEvent.triggerId = this.triggerId;
+            taskRunningEvent.asyncTaskInstanceId = this.asyncTaskInstanceId;
             taskRunningEvent.nodeRef = this.nodeRef;
             taskRunningEvent.nodeType = this.nodeType;
             return taskRunningEvent;

@@ -31,37 +31,63 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
+ * DSL解析器
+ * <p>
+ * 属于application模块dsl包，负责将YAML格式的DSL文本解析为流程定义对象。
+ * 核心功能包括：DSL语法校验、触发器配置解析、全局参数解析、
+ * Workflow/Pipeline模式节点计算、环路检测、Shell节点处理等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class DslParser
- * @description DSL解析器
- * @create 2021-09-03 15:01
  */
 @Slf4j
 public class DslParser {
+    /** 触发器配置映射 */
     private Map<String, Object> trigger;
+    /** 触发类型 */
     private Project.TriggerType triggerType = Project.TriggerType.MANUAL;
+    /** Webhook触发器配置 */
     private Webhook webhook;
+    /** Cron调度表达式 */
     private String cron;
+    /** 全局配置映射 */
     private final Map<String, Object> global = new HashMap<>();
+    /** Workflow模式配置映射 */
     private Map<String, Object> workflow;
+    /** Pipeline模式配置映射 */
     private Map<String, Object> pipeline;
+    /** 是否启用 */
     private boolean enabled = true;
+    /** 是否可变 */
     private boolean mutable = false;
+    /** 并发数 */
     private int concurrent = 1;
+    /** 执行器标签 */
     private String tag = "";
+    /** 项目名称 */
     private String name;
+    /** 项目描述 */
     private String description;
+    /** 原始数据 */
     @JsonProperty("raw-data")
     private String rawData;
+    /** 流程类型（WORKFLOW/PIPELINE） */
     private Workflow.Type type;
+    /** DSL节点列表 */
     private final List<DslNode> dslNodes = new ArrayList<>();
+    /** Shell节点列表 */
     private final List<ShellNode> shellNodes = new ArrayList<>();
+    /** 全局参数集合 */
     private Set<GlobalParameter> globalParameters = new HashSet<>();
+    /** 缓存名称列表 */
     private List<String> caches;
 
+    /** 节点符号表，用于节点引用关系计算 */
     private Map<String, Node> symbolTable = new HashMap<>();
 
+    /** YAML解析器 */
     private final Yaml yaml;
+    /** JSON序列化工具 */
     ObjectMapper mapper = new ObjectMapper();
 
     public DslParser() {
@@ -70,6 +96,12 @@ public class DslParser {
         yaml = new Yaml(loaderOptions);
     }
 
+    /**
+     * 解析DSL文本
+     *
+     * @param dslText DSL文本内容
+     * @return 解析后的DslParser对象
+     */
     public static DslParser parse(String dslText) {
         var parser = new DslParser();
         try {
@@ -83,6 +115,12 @@ public class DslParser {
         return parser;
     }
 
+    /**
+     * 根据节点定义列表创建流程节点集合
+     *
+     * @param nodeDefs 节点定义列表
+     * @return 流程节点集合
+     */
     public Set<Node> createNodes(List<NodeDef> nodeDefs) {
         if (type.equals(Workflow.Type.WORKFLOW)) {
             return this.calculateWorkflowNodes(nodeDefs);
@@ -91,6 +129,11 @@ public class DslParser {
         }
     }
 
+    /**
+     * 获取流程步骤数
+     *
+     * @return 步骤数量
+     */
     public int getSteps() {
         if (this.pipeline != null) {
             return this.dslNodes.size();
@@ -99,6 +142,13 @@ public class DslParser {
         }
     }
 
+    /**
+     * 计算环路关系
+     *
+     * @param node   当前节点
+     * @param branch 分支对象
+     * @param targetRef 目标节点引用
+     */
     private void calculateLoop(Node node, Branch branch, String targetRef) {
         var target = symbolTable.get(targetRef);
         if (target.getRef().equals(node.getRef())) {
@@ -111,6 +161,12 @@ public class DslParser {
         target.getTargets().forEach(nextTargetRef -> this.calculateLoop(node, branch, nextTargetRef));
     }
 
+    /**
+     * 查找流程中的环路
+     *
+     * @param nodes 流程节点集合
+     * @return 环路列表，每个环路为节点引用列表
+     */
     private List<List<String>> findCycles(Set<Node> nodes) {
         var graph = GraphTypeBuilder
                 .<String, DefaultEdge>directed().allowingMultipleEdges(true)
@@ -124,6 +180,12 @@ public class DslParser {
         return johnson.findSimpleCycles();
     }
 
+    /**
+     * 计算Workflow模式的流程节点
+     *
+     * @param nodeDefs 节点定义列表
+     * @return 流程节点集合
+     */
     private Set<Node> calculateWorkflowNodes(List<NodeDef> nodeDefs) {
         // 创建节点
         dslNodes.forEach(dslNode -> {
@@ -242,6 +304,11 @@ public class DslParser {
         return nodes;
     }
 
+    /**
+     * 创建全局参数集合
+     *
+     * @param globalParam 全局参数配置对象
+     */
     private void createGlobalParameters(Object globalParam) {
         if (globalParam instanceof Map) {
             this.globalParameters = ((Map<String, Object>) globalParam).entrySet().stream()
@@ -266,6 +333,9 @@ public class DslParser {
         }
     }
 
+    /**
+     * 解析全局配置（参数、启用状态、并发数、标签、缓存）
+     */
     private void createGlobal() {
         var globalParam = this.global.get("param");
         this.createGlobalParameters(globalParam);
@@ -307,6 +377,12 @@ public class DslParser {
         }
     }
 
+    /**
+     * 计算Pipeline模式的流程节点
+     *
+     * @param nodeDefs 节点定义列表
+     * @return 流程节点集合
+     */
     private Set<Node> calculatePipelineNodes(List<NodeDef> nodeDefs) {
         // 创建节点
         Map<String, Node> symbolTable = new HashMap<>();
@@ -358,6 +434,12 @@ public class DslParser {
         return new HashSet<>(symbolTable.values());
     }
 
+    /**
+     * 创建Shell类型的异步任务节点
+     *
+     * @param dslNode DSL节点
+     * @return 异步任务节点
+     */
     private AsyncTask createAsyncTask(DslNode dslNode) {
         Set<TaskParameter> taskParameters = Set.of();
         if (dslNode.getEnvironment() != null) {
@@ -384,6 +466,13 @@ public class DslParser {
         return asyncTask;
     }
 
+    /**
+     * 创建普通异步任务节点
+     *
+     * @param dslNode DSL节点
+     * @param nodeDef 节点定义
+     * @return 异步任务节点
+     */
     private AsyncTask createAsyncTask(DslNode dslNode, NodeDef nodeDef) {
         this.checkNodeParamRequired(dslNode, nodeDef);
         Set<TaskParameter> taskParameters = Set.of();
@@ -414,6 +503,13 @@ public class DslParser {
         return asyncTask;
     }
 
+    /**
+     * 带计数器的Consumer包装器
+     *
+     * @param consumer 带索引的消费函数
+     * @param <T>      元素类型
+     * @return 包装后的Consumer
+     */
     private static <T> Consumer<T> withCounter(BiConsumer<Integer, T> consumer) {
         AtomicInteger counter = new AtomicInteger(0);
         return item -> consumer.accept(counter.getAndIncrement(), item);
@@ -421,6 +517,9 @@ public class DslParser {
 
     /**
      * 校验节点必填参数
+     *
+     * @param dslNode DSL节点
+     * @param nodeDef 节点定义
      */
     private void checkNodeParamRequired(DslNode dslNode, NodeDef nodeDef) {
         nodeDef.getInputParameters().stream()
@@ -436,7 +535,12 @@ public class DslParser {
                 });
     }
 
-    // DSL语法校验
+    /**
+     * DSL语法校验
+     * <p>
+     * 校验项目名称、触发器配置、全局参数、流程定义等DSL语法
+     * </p>
+     */
     private void syntaxCheck() {
         if (null == this.name) {
             throw new DslException("project name未设置");
@@ -487,6 +591,12 @@ public class DslParser {
         throw new DslException("workflow或pipeline未设置");
     }
 
+    /**
+     * 触发器语法校验
+     * <p>
+     * 校验Cron和Webhook触发器的配置语法
+     * </p>
+     */
     private void triggerSyntaxCheck() {
         if (this.trigger == null) {
             return;
@@ -574,6 +684,12 @@ public class DslParser {
         }
     }
 
+    /**
+     * 全局参数语法校验
+     * <p>
+     * 校验全局参数类型（不支持SECRET）、并发数和缓存配置
+     * </p>
+     */
     private void globalParamSyntaxCheck() {
         var globalParam = this.global.get("param");
         if (globalParam instanceof Map) {
@@ -619,6 +735,12 @@ public class DslParser {
         }
     }
 
+    /**
+     * Pipeline语法校验
+     * <p>
+     * 校验Pipeline节点名称唯一性和节点配置
+     * </p>
+     */
     private void pipelineSyntaxCheck() {
         var pipe = this.pipeline;
         var treeMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -636,6 +758,12 @@ public class DslParser {
         }
     }
 
+    /**
+     * 校验Pipeline节点配置
+     *
+     * @param nodeName 节点名称
+     * @param node     节点配置映射
+     */
     private void checkPipeNode(String nodeName, Map<?, ?> node) {
         // 验证保留关键字
         // TODO 待删除
@@ -665,7 +793,12 @@ public class DslParser {
         }
     }
 
-    // 校验节点cache
+    /**
+     * 校验节点缓存配置
+     *
+     * @param nodeName 节点名称
+     * @param node     节点配置映射
+     */
     private void checkNodeCache(String nodeName, Map<?, ?> node) {
         var cache = node.get("cache");
         if (cache == null) {
@@ -692,6 +825,12 @@ public class DslParser {
         });
     }
 
+    /**
+     * Workflow语法校验
+     * <p>
+     * 校验Workflow节点名称唯一性和节点配置
+     * </p>
+     */
     private void workflowSyntaxCheck() {
         var flow = this.workflow;
         var treeMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -706,6 +845,12 @@ public class DslParser {
         }
     }
 
+    /**
+     * 校验Workflow节点配置
+     *
+     * @param nodeName 节点名称
+     * @param node     节点配置映射
+     */
     private void checkNode(String nodeName, Map<?, ?> node) {
         this.checkNodeCache(nodeName, node);
         // 如果为Shell Node，不校验type
@@ -740,6 +885,12 @@ public class DslParser {
         this.checkTask(nodeName, node);
     }
 
+    /**
+     * 校验任务节点配置
+     *
+     * @param nodeName 节点名称
+     * @param node     节点配置映射
+     */
     private void checkTask(String nodeName, Map<?, ?> node) {
         var sources = node.get("sources");
         var targets = node.get("targets");
@@ -751,6 +902,11 @@ public class DslParser {
         }
     }
 
+    /**
+     * 校验条件网关节点配置
+     *
+     * @param node 节点配置映射
+     */
     private void checkCondition(Map<?, ?> node) {
         var expression = node.get("expression");
         var cases = node.get("cases");
@@ -774,6 +930,11 @@ public class DslParser {
         }
     }
 
+    /**
+     * 校验结束节点配置
+     *
+     * @param node 节点配置映射
+     */
     private void checkEnd(Map<?, ?> node) {
         var sources = node.get("sources");
         if (!(sources instanceof List)) {
@@ -781,6 +942,11 @@ public class DslParser {
         }
     }
 
+    /**
+     * 校验开始节点配置
+     *
+     * @param node 节点配置映射
+     */
     private void checkStart(Map<?, ?> node) {
         var targets = node.get("targets");
         if (!(targets instanceof List)) {
@@ -788,6 +954,12 @@ public class DslParser {
         }
     }
 
+    /**
+     * 校验Shell节点配置
+     *
+     * @param nodeName 节点名称
+     * @param node     节点配置映射
+     */
     private void checkShellNode(String nodeName, Map<?, ?> node) {
         var script = node.get("script");
         if (script == null) {
@@ -798,12 +970,24 @@ public class DslParser {
         }
     }
 
+    /**
+     * 判断字符串是否为EL表达式
+     *
+     * @param paramValue 参数值
+     * @return 是否为EL表达式
+     */
     private boolean isEl(String paramValue) {
         Pattern pattern = Pattern.compile("^\\(.*\\)$");
         Matcher matcher = pattern.matcher(paramValue);
         return matcher.lookingAt();
     }
 
+    /**
+     * 判断字符串是否为密钥表达式
+     *
+     * @param paramValue 参数值
+     * @return 密钥标识字符串，若不是密钥表达式则返回null
+     */
     private String isSecret(String paramValue) {
         Pattern pattern = Pattern.compile("^\\(\\(([a-zA-Z0-9_-]+\\.+[a-zA-Z0-9_-]+)\\)\\)$");
         Matcher matcher = pattern.matcher(paramValue);
@@ -813,6 +997,11 @@ public class DslParser {
         return null;
     }
 
+    /**
+     * 获取所有异步任务的类型集合
+     *
+     * @return 异步任务类型集合
+     */
     public Set<String> getAsyncTaskTypes() {
         return dslNodes.stream()
                 .map(DslNode::getType)

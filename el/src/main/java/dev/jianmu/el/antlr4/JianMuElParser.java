@@ -14,6 +14,14 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.List;
 
+/**
+ * 建木表达式语言语法分析器，由 ANTLR 4.9.1 从 JianMuEl.g4 语法文件自动生成。
+ * <p>
+ * 属于 el 模块的 antlr4 子包，负责将词法单元流解析为语法分析树。
+ * 支持的语法规则包括：等式（equation）、字面量（literal）、表达式（expression）和主要表达式（primary）。
+ * 表达式支持运算符优先级：乘除取模 > 加减 > 比较运算 > 等于/不等于 > 逻辑与 > 逻辑或 > 逻辑非。
+ * </p>
+ */
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast"})
 public class JianMuElParser extends Parser {
 	static { RuntimeMetaData.checkVersion("4.9.1", RuntimeMetaData.VERSION); }

@@ -5,11 +5,15 @@ import dev.jianmu.workflow.el.EvaluationContext;
 import java.util.function.Function;
 
 /**
- * @class PlaceholderResolver
- * @description 占位符解析器
+ * 占位符解析器，属于 el 模块。
+ * <p>
+ * 用于解析字符串中以 "${" 和 "}" 包裹的占位符，并将其替换为对应的变量值。
+ * 核心功能包括：基于自定义规则的占位符替换、基于求值上下文的占位符替换，
+ * 以及支持自定义占位符前缀和后缀。默认占位符格式为 ${...}。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-09-02 08:45
-*/
+ */
 public class PlaceholderResolver {
     /**
      * 默认前缀占位符
@@ -36,9 +40,18 @@ public class PlaceholderResolver {
      */
     private String placeholderSuffix = DEFAULT_PLACEHOLDER_SUFFIX;
 
+    /**
+     * 私有无参构造方法，使用默认的占位符前缀和后缀创建解析器。
+     */
     private PlaceholderResolver() {
     }
 
+    /**
+     * 私有构造方法，使用指定的占位符前缀和后缀创建解析器。
+     *
+     * @param placeholderPrefix 占位符前缀
+     * @param placeholderSuffix 占位符后缀
+     */
     private PlaceholderResolver(String placeholderPrefix, String placeholderSuffix) {
         this.placeholderPrefix = placeholderPrefix;
         this.placeholderSuffix = placeholderSuffix;
@@ -47,12 +60,19 @@ public class PlaceholderResolver {
     /**
      * 获取默认的占位符解析器，即占位符前缀为"${", 后缀为"}"
      *
-     * @return
+     * @return 默认的占位符解析器实例
      */
     public static PlaceholderResolver getDefaultResolver() {
         return defaultResolver;
     }
 
+    /**
+     * 获取指定前缀和后缀的占位符解析器。
+     *
+     * @param placeholderPrefix 占位符前缀
+     * @param placeholderSuffix 占位符后缀
+     * @return 新的占位符解析器实例
+     */
     public static PlaceholderResolver getResolver(String placeholderPrefix, String placeholderSuffix) {
         return new PlaceholderResolver(placeholderPrefix, placeholderSuffix);
     }
@@ -61,8 +81,8 @@ public class PlaceholderResolver {
      * 根据替换规则来替换指定模板中的占位符值
      *
      * @param content 要解析的字符串
-     * @param rule    解析规则回调
-     * @return
+     * @param rule    解析规则回调函数，接收占位符名称并返回替换内容
+     * @return 替换占位符后的字符串
      */
     public String resolveByRule(String content, Function<String, String> rule) {
         int start = content.indexOf(this.placeholderPrefix);

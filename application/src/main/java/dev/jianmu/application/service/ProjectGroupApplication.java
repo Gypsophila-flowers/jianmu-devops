@@ -16,16 +16,23 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
+ * 项目组应用服务
+ * <p>
+ * 属于application模块service包，负责项目组的全生命周期管理。
+ * 核心功能包括：项目组的创建/更新/删除、项目组排序调整、
+ * 项目在分组间的移动、项目组内项目排序、项目组显示状态切换等。
+ * </p>
+ *
  * @author Daihw
- * @class ProjectGroupApplication
- * @description 项目组门面类
- * @create 2021/11/25 2:59 下午
  */
 @Service
 public class ProjectGroupApplication {
+    /** 默认项目组名称 */
     public static final String DEFAULT_PROJECT_GROUP_NAME = "默认分组";
 
+    /** 项目组仓储 */
     private final ProjectGroupRepository projectGroupRepository;
+    /** 项目分组关联仓储实现 */
     private final ProjectLinkGroupRepositoryImpl projectLinkGroupRepository;
 
     public ProjectGroupApplication(ProjectGroupRepository projectGroupRepository, ProjectLinkGroupRepositoryImpl projectLinkGroupRepository) {
@@ -33,15 +40,31 @@ public class ProjectGroupApplication {
         this.projectLinkGroupRepository = projectLinkGroupRepository;
     }
 
+    /**
+     * 查询所有项目组
+     *
+     * @return 项目组列表
+     */
     public List<ProjectGroup> findAll() {
         return this.projectGroupRepository.findAll();
     }
 
+    /**
+     * 根据ID查找项目组
+     *
+     * @param projectGroupId 项目组ID
+     * @return 项目组对象
+     */
     public ProjectGroup findById(String projectGroupId) {
         return this.projectGroupRepository.findById(projectGroupId)
                 .orElseThrow(() -> new DataNotFoundException("未找到项目组"));
     }
 
+    /**
+     * 创建项目组
+     *
+     * @param projectGroup 项目组对象
+     */
     @Transactional
     public void createProjectGroup(ProjectGroup projectGroup) {
         this.projectGroupRepository.findByName(projectGroup.getName())
@@ -58,6 +81,12 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.add(projectGroup);
     }
 
+    /**
+     * 更新项目组信息
+     *
+     * @param projectGroupId 项目组ID
+     * @param projectGroup   包含更新信息的项目组对象
+     */
     @Transactional
     public void updateProjectGroup(String projectGroupId, ProjectGroup projectGroup) {
         var originProjectGroup = this.projectGroupRepository.findById(projectGroupId)
@@ -77,6 +106,14 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.update(originProjectGroup);
     }
 
+    /**
+     * 根据ID删除项目组
+     * <p>
+     * 删除项目组后，组内项目将自动移至默认分组
+     * </p>
+     *
+     * @param projectGroupId 项目组ID
+     */
     @Transactional
     public void deleteById(String projectGroupId) {
         var defaultGroupId = this.projectGroupRepository.findByName(DEFAULT_PROJECT_GROUP_NAME).map(ProjectGroup::getId)
@@ -107,6 +144,12 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.deleteById(projectGroupId);
     }
 
+    /**
+     * 更新项目组排序
+     *
+     * @param originGroupId 原项目组ID
+     * @param targetGroupId 目标项目组ID
+     */
     @Transactional
     public void updateSort(String originGroupId, String targetGroupId) {
         var originSort = this.projectGroupRepository.findById(originGroupId).map(ProjectGroup::getSort)
@@ -160,6 +203,12 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.addAll(projectGroups);
     }
 
+    /**
+     * 添加项目到指定项目组
+     *
+     * @param projectGroupId 项目组ID
+     * @param projectIds     项目ID列表
+     */
     @Transactional
     public void addProject(String projectGroupId, List<String> projectIds) {
         // 删除分组中间表
@@ -187,6 +236,11 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.addProjectCountById(projectGroupId, projectIds.size());
     }
 
+    /**
+     * 从项目组中删除项目，将其移回默认分组
+     *
+     * @param projectId 项目ID
+     */
     @Transactional
     public void deleteProject(String projectId) {
         var projectLinkGroup = this.projectLinkGroupRepository.findByProjectId(projectId)
@@ -213,6 +267,13 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.addProjectCountById(defaultGroupId, 1);
     }
 
+    /**
+     * 更新项目组内项目排序
+     *
+     * @param projectGroupId 项目组ID
+     * @param originProjectId 原项目ID
+     * @param targetProjectId 目标项目ID
+     */
     @Transactional
     public void updateProjectSort(String projectGroupId, String originProjectId, String targetProjectId) {
         var originSort = this.projectLinkGroupRepository.findByGroupIdAndProjectId(projectGroupId, originProjectId)
@@ -254,6 +315,11 @@ public class ProjectGroupApplication {
         this.projectLinkGroupRepository.addAll(newLinkGroups);
     }
 
+    /**
+     * 切换项目组显示状态
+     *
+     * @param projectGroupId 项目组ID
+     */
     public void updateProjectGroupIsShow(String projectGroupId) {
         var projectGroup = this.projectGroupRepository.findById(projectGroupId)
                 .orElseThrow(() -> new DataNotFoundException("未找到该项目组"));
@@ -261,10 +327,22 @@ public class ProjectGroupApplication {
         this.projectGroupRepository.update(projectGroup);
     }
 
+    /**
+     * 根据项目ID查找项目分组关联
+     *
+     * @param projectId 项目ID
+     * @return 包含项目分组关联的Optional
+     */
     public Optional<ProjectLinkGroup> findLinkByProjectId(String projectId) {
         return this.projectLinkGroupRepository.findByProjectId(projectId);
     }
 
+    /**
+     * 将项目移动到指定项目组
+     *
+     * @param dslId         项目DSL ID
+     * @param projectGroupId 目标项目组ID
+     */
     public void moveProject(String dslId, String projectGroupId) {
         var projectLinkGroup = this.projectLinkGroupRepository.findByProjectId(dslId)
                 .orElseThrow(() -> new DataNotFoundException("未找到该项目关联项目组"));

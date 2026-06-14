@@ -6,11 +6,23 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class NumberLogicTest
- * @description 数字逻辑运算测试
+ * 数字逻辑运算测试类。
+ * <p>
+ * 验证建木EL引擎对数字类型关系比较运算的支持，包括：
+ * <ul>
+ *   <li>相等比较（==）：整数、小数、整数与小数</li>
+ *   <li>不等比较（!=）：整数、小数</li>
+ *   <li>大于比较（>）：整数、小数、整数与小数</li>
+ *   <li>小于比较（<）：整数、小数、整数与小数</li>
+ *   <li>大于等于比较（>=）：整数、小数</li>
+ *   <li>小于等于比较（<=）：整数、小数</li>
+ * </ul>
+ * 所有数字比较运算均使用 BigDecimal 的 compareTo 方法，确保精度无损。
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-01 15:11
-*/
+ */
 @DisplayName("数字逻辑运算测试")
 public class NumberLogicTest {
 

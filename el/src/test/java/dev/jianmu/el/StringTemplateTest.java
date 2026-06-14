@@ -8,13 +8,26 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class StringTemplateTest
- * @description 字符串模版测试
+ * 字符串模版测试类。
+ * <p>
+ * 验证建木EL引擎对模板字符串（反引号包裹 + ${...} 占位符）的支持，包括：
+ * <ul>
+ *   <li>数字变量替换：将 ${变量} 替换为上下文中的 BigDecimal 值</li>
+ *   <li>字符串变量替换：将 ${变量} 替换为上下文中的字符串值</li>
+ *   <li>布尔变量替换：将 ${变量} 替换为上下文中的布尔值</li>
+ *   <li>多类型变量混合替换：字符串 + 数字 + 布尔</li>
+ *   <li>引号转义：模板字符串内嵌双引号</li>
+ *   <li>未找到变量：替换为字符串 "null"</li>
+ *   <li>多行文本：模板字符串支持换行</li>
+ * </ul>
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-02 08:35
-*/
+ */
 @DisplayName("字符串模版测试")
 public class StringTemplateTest {
+    /** 求值上下文，用于存储变量名与变量值的映射 */
     private final ElContext context = new ElContext();
 
     @Test()

@@ -9,17 +9,27 @@ import org.springframework.stereotype.Component;
 import java.util.concurrent.locks.Lock;
 
 /**
+ * 基于 Redisson 的分布式锁实现
+ * <p>
+ * 属于 infrastructure 模块 lock.impl 子包，当事件类型配置为 "redis" 时生效。
+ * 使用 Redisson 客户端获取分布式锁。
+ * </p>
+ *
  * @author Daihw
- * @class RedissonLock
- * @description RedissonLock
- * @create 2022/12/9 11:13 上午
  */
 @ConditionalOnProperty(prefix = "jianmu.event", name = "type", havingValue = "redis")
 @Component
 public class RedissonLock implements DistributedLock {
+    /** Redisson 客户端，用于获取分布式锁 */
     @Resource
     private RedissonClient redissonClient;
 
+    /**
+     * 根据标识对象获取 Redisson 分布式锁
+     *
+     * @param object 锁标识对象
+     * @return Redisson 分布式锁实例
+     */
     @Override
     public Lock getLock(Object object) {
         return redissonClient.getLock(object.toString());

@@ -1,12 +1,19 @@
 package dev.jianmu.application.exception;
 
 /**
+ * 不允许注册异常
+ * <p>
+ * 属于application模块exception包，当系统不允许新用户注册时抛出。
+ * </p>
+ *
  * @author huangxi
- * @class NotAllowRegistrationException
- * @description NotAllowRegistrationException
- * @create 2022-06-30 17:06
  */
-public class NotAllowRegistrationException extends RuntimeException{
+public class NotAllowRegistrationException extends RuntimeException {
+    /**
+     * 构造不允许注册异常
+     *
+     * @param message 异常信息
+     */
     public NotAllowRegistrationException(String message) {
         super(message);
     }

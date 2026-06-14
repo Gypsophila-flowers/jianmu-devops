@@ -3,10 +3,20 @@ package dev.jianmu.git.repo.aggregate;
 import java.util.List;
 
 /**
+ * Git仓库聚合根
+ *
+ * <p>属于 git-repo-core 模块，是Git仓库领域的核心聚合根对象。
+ * 负责管理Git仓库下的分支列表与流水线列表，并提供分支同步等核心业务能力。</p>
+ *
+ * <p>核心功能：
+ * <ul>
+ *   <li>维护仓库所包含的所有分支信息</li>
+ *   <li>维护仓库所关联的所有流水线信息</li>
+ *   <li>支持从Git平台同步分支数据，并自动处理流水线与分支的关联关系</li>
+ * </ul>
+ * </p>
+ *
  * @author laoji
- * @class GitRepo
- * @description git仓库
- * @create 2022-07-03 15:39
  */
 public class GitRepo {
 
@@ -28,9 +38,12 @@ public class GitRepo {
     private List<Flow> flows;
 
     /**
-     * 同步分支
+     * 同步Git仓库的分支列表
      *
-     * @param branches
+     * <p>从Git平台同步最新的分支数据到当前仓库，并处理流水线与分支的关联关系：
+     * 当某条流水线所关联的分支在同步后不存在时，将该流水线迁移至默认分支下。</p>
+     *
+     * @param branches 从Git平台获取的最新分支列表
      */
     public void syncBranches(List<Branch> branches) {
         // TODO 同步git平台仓库的分支

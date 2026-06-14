@@ -7,10 +7,13 @@ import lombok.*;
 import java.util.List;
 
 /**
- * @class Webhook
- * @description Webhook
+ * Webhook触发器DSL定义
+ * <p>
+ * 属于application模块dsl包，表示DSL中Webhook触发器的配置信息。
+ * 包含Webhook参数列表、认证配置和Only匹配表达式。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-11-10 09:02
  */
 @Getter
 @Builder
@@ -18,7 +21,10 @@ import java.util.List;
 @AllArgsConstructor
 @ToString
 public class Webhook {
+    /** Webhook参数列表 */
     private List<WebhookParameter> param;
+    /** Webhook认证配置 */
     private WebhookAuth auth;
+    /** Only匹配表达式 */
     private String only;
 }

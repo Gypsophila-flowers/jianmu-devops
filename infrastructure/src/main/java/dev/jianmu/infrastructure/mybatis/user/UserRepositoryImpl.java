@@ -11,10 +11,13 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 /**
+ * 用户仓储实现类
+ * <p>
+ * 属于 infrastructure 模块 mybatis.user 子包，基于 MyBatis 实现 {@link UserRepository}。
+ * 提供用户的增删查功能，管理员用户通过 JWT 配置属性直接构建。
+ * </p>
+ *
  * @author huangxi
- * @class UserRepositoryImpl
- * @description UserRepositoryImpl
- * @create 2022-06-30 13:51
  */
 @Repository
 public class UserRepositoryImpl implements UserRepository {
@@ -28,15 +31,33 @@ public class UserRepositoryImpl implements UserRepository {
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
+    /**
+     * 新增项目
+     * @param user
+     * @return 查询结果
+     */
+
     @Override
     public void add(User user) {
         this.userMapper.add(user);
     }
 
+    /**
+     * 新增项目
+     * @param user
+     * @return 查询结果
+     */
+
     @Override
     public void update(User user) {
         this.userMapper.update(user);
     }
+
+    /**
+     * 新增项目
+     * @param username
+     * @return 查询结果
+     */
 
     @Override
     public Optional<User> findByUsername(String username) {
@@ -48,6 +69,12 @@ public class UserRepositoryImpl implements UserRepository {
                 .id("1")
                 .build());
     }
+
+    /**
+     * 新增项目
+     * @param id
+     * @return 查询结果
+     */
 
     @Override
     public Optional<User> findById(String id) {

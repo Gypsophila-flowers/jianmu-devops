@@ -25,21 +25,33 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
+ * 流程实例内部应用服务
+ * <p>
+ * 属于application模块service/internal包，负责流程实例的内部生命周期管理。
+ * 核心功能包括：流程实例的创建/启动/结束/挂起/恢复/终止、
+ * 流程状态检查、项目最后执行状态同步等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class WorkflowInstanceInternalApplication
- * @description WorkflowInstanceInternalApplication
- * @create 2021-10-21 15:35
  */
 @Service
 @Slf4j
 public class WorkflowInstanceInternalApplication {
+    /** 流程定义仓储 */
     private final WorkflowRepository workflowRepository;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
+    /** 异步任务实例仓储 */
     private final AsyncTaskInstanceRepository asyncTaskInstanceRepository;
+    /** 流程实例领域服务 */
     private final WorkflowInstanceDomainService workflowInstanceDomainService;
+    /** Spring应用事件发布器 */
     private final ApplicationEventPublisher publisher;
+    /** 项目仓储 */
     private final ProjectRepository projectRepository;
+    /** 全局配置属性 */
     private final GlobalProperties globalProperties;
+    /** 项目最近执行记录仓储 */
     private final ProjectLastExecutionRepository projectLastExecutionRepository;
 
     public WorkflowInstanceInternalApplication(
@@ -63,6 +75,12 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 创建流程
+    /**
+     * 创建流程实例
+     *
+     * @param cmd       流程启动命令
+     * @param projectId 项目ID
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void create(WorkflowStartCmd cmd, String projectId) {
         Workflow workflow = this.workflowRepository
@@ -97,6 +115,12 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 启动流程
+    /**
+     * 启动流程实例
+     *
+     * @param workflowRef 流程引用
+     * @param triggerId   触发器ID
+     */
     @Transactional
     public void start(String workflowRef, String triggerId) {
         var project = this.projectRepository.findByWorkflowRef(workflowRef)
@@ -126,6 +150,11 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 流程正常结束
+    /**
+     * 结束流程实例（正常完成）
+     *
+     * @param triggerId 触发器ID
+     */
     @Transactional
     public void end(String triggerId) {
         var workflowInstance = this.workflowInstanceRepository.findByTriggerId(triggerId)
@@ -139,6 +168,11 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 停止流程
+    /**
+     * 挂起流程实例
+     *
+     * @param instanceId 流程实例ID
+     */
     @Transactional
     public void suspend(String instanceId) {
         var workflowInstance = this.workflowInstanceRepository.findById(instanceId)
@@ -153,6 +187,12 @@ public class WorkflowInstanceInternalApplication {
         this.projectLastExecutionRepository.update(projectLastExecution);
     }
 
+    /**
+     * 恢复挂起的流程实例
+     *
+     * @param instanceId 流程实例ID
+     * @param taskRef    恢复任务的引用
+     */
     @Transactional
     public void resume(String instanceId, String taskRef) {
         var workflowInstance = this.workflowInstanceRepository.findById(instanceId)
@@ -174,6 +214,11 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 终止全部流程
+    /**
+     * 根据流程引用终止所有运行中的流程实例
+     *
+     * @param workflowRef 流程引用
+     */
     @Async
     @Transactional
     public void terminateByRef(String workflowRef) {
@@ -190,6 +235,11 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 终止流程
+    /**
+     * 根据流程实例ID终止流程
+     *
+     * @param instanceId 流程实例ID
+     */
     @Transactional
     public void terminate(String instanceId) {
         var workflowInstance = this.workflowInstanceRepository.findById(instanceId)
@@ -209,6 +259,11 @@ public class WorkflowInstanceInternalApplication {
     }
 
     // 终止流程
+    /**
+     * 根据触发器ID终止流程实例
+     *
+     * @param triggerId 触发器ID
+     */
     @Async
     @Transactional
     public void terminateByTriggerId(String triggerId) {
@@ -224,6 +279,11 @@ public class WorkflowInstanceInternalApplication {
         this.projectLastExecutionRepository.update(projectLastExecution);
     }
 
+    /**
+     * 检查流程实例状态并提交领域事件
+     *
+     * @param triggerId 触发器ID
+     */
     @Transactional
     public void statusCheck(String triggerId) {
         var workflowInstance = this.workflowInstanceRepository.findByTriggerId(triggerId)

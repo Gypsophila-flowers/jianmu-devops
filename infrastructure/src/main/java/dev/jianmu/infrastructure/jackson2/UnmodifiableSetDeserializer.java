@@ -15,13 +15,24 @@ import java.util.Iterator;
 import java.util.Set;
 
 /**
- * @class UnmodifiableSetDeserializer
- * @description 不可变Set反序列化器
- * @author Ethan Liu
- * @create 2021-03-21 15:57
-*/
-public class UnmodifiableSetDeserializer extends JsonDeserializer<Set> {
+ * 不可变 Set 反序列化器
+ * <p>
+ * 属于 infrastructure 模块 jackson2 子包，将 JSON 数组反序列化为不可变 Set。
+ * 确保反序列化后的 Set 不允许修改。
+ * </p>
+ *
+ * @author Daihw
+ */
+public class UnmodifiableSetDeserializer extends JsonDeserializer<Set<?>> {
 
+    /**
+     * 将 JSON 数组反序列化为不可变集合
+     *
+     * @param jsonParser              JSON 解析器
+     * @param deserializationContext  反序列化上下文
+     * @return 不可变集合
+     * @throws IOException 反序列化失败时抛出
+     */
     @Override
     public Set deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException, JsonProcessingException {
         ObjectMapper mapper = (ObjectMapper) jsonParser.getCodec();

@@ -32,23 +32,36 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
+ * 流程内部应用服务
+ * <p>
+ * 属于application模块service/internal包，负责流程定义的内部运行管理。
+ * 核心功能包括：流程初始化/启动/下一节点激活/节点激活/节点跳过等流程运行控制。
+ * </p>
+ *
  * @author Ethan Liu
- * @class WorkflowInternalApplication
- * @description WorkflowInternalApplication
- * @create 2022-01-01 10:53
  */
 @Service
 @Slf4j
 public class WorkflowInternalApplication {
+    /** 流程定义仓储 */
     private final WorkflowRepository workflowRepository;
+    /** 流程实例仓储 */
     private final WorkflowInstanceRepository workflowInstanceRepository;
+    /** 异步任务实例仓储 */
     private final AsyncTaskInstanceRepository asyncTaskInstanceRepository;
+    /** 表达式语言服务 */
     private final ExpressionLanguage expressionLanguage;
+    /** 实例参数仓储 */
     private final InstanceParameterRepository instanceParameterRepository;
+    /** 参数领域服务 */
     private final ParameterDomainService parameterDomainService;
+    /** 触发器事件仓储 */
     private final TriggerEventRepository triggerEventRepository;
+    /** 参数仓储 */
     private final ParameterRepository parameterRepository;
+    /** 流程领域服务 */
     private final WorkflowDomainService workflowDomainService = new WorkflowDomainService();
+    /** Spring应用事件发布器 */
     @Resource
     private ApplicationEventPublisher publisher;
 
@@ -72,6 +85,16 @@ public class WorkflowInternalApplication {
         this.parameterRepository = parameterRepository;
     }
 
+    /**
+     * 构建表达式求值上下文
+     * <p>
+     * 将全局参数、触发事件参数、任务输出参数加入上下文
+     * </p>
+     *
+     * @param workflow  流程定义
+     * @param triggerId 触发器ID
+     * @return 表达式求值上下文
+     */
     private EvaluationContext findContext(Workflow workflow, String triggerId) {
         // 查询参数源
         var eventParameters = this.triggerEventRepository.findById(triggerId)
@@ -110,6 +133,14 @@ public class WorkflowInternalApplication {
         return context;
     }
 
+    /**
+     * 初始化流程
+     * <p>
+     * 创建流程实例的所有异步任务实例，并提交流程领域事件
+     * </p>
+     *
+     * @param cmd 流程启动命令
+     */
     @Transactional
     public void init(WorkflowStartCmd cmd) {
         var workflowInstance = this.workflowInstanceRepository.findByTriggerId(cmd.getTriggerId())
@@ -145,6 +176,11 @@ public class WorkflowInternalApplication {
         this.workflowRepository.commitEvents(workflow);
     }
 
+    /**
+     * 启动流程（待删除）
+     *
+     * @param cmd 流程启动命令
+     */
     // TODO 待删除
     @Transactional
     public void start(WorkflowStartCmd cmd) {
@@ -156,6 +192,11 @@ public class WorkflowInternalApplication {
         this.workflowRepository.commitEvents(workflow);
     }
 
+    /**
+     * 激活下一个节点
+     *
+     * @param cmd 下一节点命令
+     */
     @Transactional
     public void next(NextNodeCmd cmd) {
         this.publisher.publishEvent(
@@ -176,7 +217,14 @@ public class WorkflowInternalApplication {
         this.workflowRepository.commitEvents(workflow);
     }
 
-    // 节点启动
+    /**
+     * 激活指定节点
+     * <p>
+     * 检查节点是否可被激活，若可以则执行激活操作
+     * </p>
+     *
+     * @param cmd 节点激活命令
+     */
     @Transactional
     public void activateNode(ActivateNodeCmd cmd) {
         this.publisher.publishEvent(
@@ -200,6 +248,14 @@ public class WorkflowInternalApplication {
         }
     }
 
+    /**
+     * 执行节点激活
+     *
+     * @param workflow  流程定义
+     * @param nodeRef   节点引用
+     * @param triggerId 触发器ID
+     * @param version   乐观锁版本号
+     */
     private void doActivate(Workflow workflow, String nodeRef, String triggerId, int version) {
         log.info("activateNode: " + nodeRef);
         EvaluationContext context = this.findContext(workflow, triggerId);
@@ -209,6 +265,13 @@ public class WorkflowInternalApplication {
         this.workflowRepository.commitEvents(workflow);
     }
 
+    /**
+     * 执行节点跳过
+     *
+     * @param workflow  流程定义
+     * @param nodeRef   节点引用
+     * @param triggerId 触发器ID
+     */
     private void doSkip(Workflow workflow, String nodeRef, String triggerId) {
         workflow.skipNode(triggerId, nodeRef);
         log.info("跳过节点: {}", nodeRef);
@@ -222,7 +285,14 @@ public class WorkflowInternalApplication {
         this.workflowRepository.commitEvents(workflow);
     }
 
-    // 节点跳过
+    /**
+     * 跳过指定节点
+     * <p>
+     * 检查节点是否可跳过，若可跳过则执行跳过，否则检查是否需要激活
+     * </p>
+     *
+     * @param cmd 跳过节点命令
+     */
     @Transactional
     public void skipNode(SkipNodeCmd cmd) {
         this.publisher.publishEvent(
@@ -254,10 +324,23 @@ public class WorkflowInternalApplication {
         }
     }
 
+    /**
+     * 根据引用版本列表批量查询流程定义
+     *
+     * @param refVersions 引用版本列表
+     * @return 流程定义列表
+     */
     public List<Workflow> findByRefVersions(List<String> refVersions) {
         return this.workflowRepository.findByRefVersions(refVersions);
     }
 
+    /**
+     * 根据引用和版本查找流程定义
+     *
+     * @param workflowRef     流程引用
+     * @param workflowVersion 流程版本
+     * @return 包含流程定义的Optional
+     */
     public Optional<Workflow> findByRefAndVersion(String workflowRef, String workflowVersion) {
         return this.workflowRepository.findByRefAndVersion(workflowRef, workflowVersion);
     }

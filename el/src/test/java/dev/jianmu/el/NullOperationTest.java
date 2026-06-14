@@ -6,11 +6,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * @class NullOperationTest
- * @description 空关键字运算测试
+ * null关键字运算测试类。
+ * <p>
+ * 验证建木EL引擎对null值的处理能力，包括：
+ * <ul>
+ *   <li>null与null的相等比较（==）</li>
+ *   <li>null与空字符串的不等比较（!=）</li>
+ *   <li>null与数字0的不等比较</li>
+ *   <li>null与布尔值false的不等比较</li>
+ * </ul>
+ * 注意：null仅支持相等（==）和不等（!=）运算，不支持其他运算符。
+ * </p>
+ *
  * @author Ethan Liu
  * @create 2021-09-01 12:27
-*/
+ */
 @DisplayName("null关键字测试")
 public class NullOperationTest {
 

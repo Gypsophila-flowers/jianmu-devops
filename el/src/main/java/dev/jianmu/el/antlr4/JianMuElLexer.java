@@ -9,6 +9,14 @@ import org.antlr.v4.runtime.atn.LexerATNSimulator;
 import org.antlr.v4.runtime.atn.PredictionContextCache;
 import org.antlr.v4.runtime.dfa.DFA;
 
+/**
+ * 建木表达式语言词法分析器，由 ANTLR 4.9.1 从 JianMuEl.g4 语法文件自动生成。
+ * <p>
+ * 属于 el 模块的 antlr4 子包，负责将输入字符流分解为词法单元（Token），
+ * 包括整数字面量、浮点数字面量、布尔字面量、字符串字面量、null字面量、
+ * 模板字符串、运算符、变量引用等。
+ * </p>
+ */
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast"})
 public class JianMuElLexer extends Lexer {
 	static { RuntimeMetaData.checkVersion("4.9.1", RuntimeMetaData.VERSION); }

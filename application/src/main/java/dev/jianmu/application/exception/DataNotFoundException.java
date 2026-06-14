@@ -1,12 +1,19 @@
 package dev.jianmu.application.exception;
 
 /**
- * @class DataNotFoundException
- * @description 数据未找到异常
+ * 数据未找到异常
+ * <p>
+ * 属于application模块exception包，当查询的数据不存在时抛出。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-04-24 10:37
-*/
+ */
 public class DataNotFoundException extends RuntimeException {
+    /**
+     * 构造数据未找到异常
+     *
+     * @param message 异常信息
+     */
     public DataNotFoundException(String message) {
         super(message);
     }
