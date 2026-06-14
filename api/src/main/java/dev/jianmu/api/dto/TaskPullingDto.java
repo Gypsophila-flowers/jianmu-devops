@@ -6,15 +6,18 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @class TaskPullingDto
- * @description TaskPullingDto
+ * 任务拉取数据传输对象
+ * <p>
+ * 属于api模块dto包，用于Kubernetes Worker拉取任务时传递触发器ID参数。
+ * </p>
+ *
  * @author Daihw
- * @create 2022/6/27 11:41 上午
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Schema(description = "LoginDto")
 public class TaskPullingDto {
+    /** 触发器ID */
     private String triggerId;
 }

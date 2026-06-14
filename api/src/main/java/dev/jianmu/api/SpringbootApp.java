@@ -23,10 +23,14 @@ import org.springframework.web.util.UrlPathHelper;
 import java.util.List;
 
 /**
+ * 建木持续集成平台启动类
+ * <p>
+ * 属于api模块根包，是Spring Boot应用的入口类。
+ * 配置组件扫描、MyBatis Mapper扫描、重试机制、异步执行、
+ * Swagger/OpenAPI文档、JWT安全方案和Servlet组件扫描等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class SpringbootApp
- * @description 项目启动类
- * @create 2021-02-12 15:35
  */
 @SpringBootApplication(scanBasePackages = "dev.jianmu")
 @MapperScan("dev.jianmu.infrastructure.mapper")
@@ -55,10 +59,20 @@ import java.util.List;
 )
 @ServletComponentScan
 public class SpringbootApp implements WebMvcConfigurer, WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+    /**
+     * 应用主入口方法
+     *
+     * @param args 命令行参数
+     */
     public static void main(String[] args) {
         SpringApplication.run(SpringbootApp.class, args);
     }
 
+    /**
+     * 配置URL路径匹配，禁用URL解码以支持编码斜杠
+     *
+     * @param configurer 路径匹配配置器
+     */
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
         UrlPathHelper urlPathHelper = new UrlPathHelper();
@@ -66,6 +80,11 @@ public class SpringbootApp implements WebMvcConfigurer, WebServerFactoryCustomiz
         configurer.setUrlPathHelper(urlPathHelper);
     }
 
+    /**
+     * 自定义Tomcat连接器配置，允许解码编码的斜杠字符
+     *
+     * @param factory Tomcat Servlet Web服务器工厂
+     */
     // TODO: 此配置有安全隐患，未来产品需要考虑
     @Override
     public void customize(TomcatServletWebServerFactory factory) {

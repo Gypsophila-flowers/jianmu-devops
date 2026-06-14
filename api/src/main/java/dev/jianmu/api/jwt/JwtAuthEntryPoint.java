@@ -12,15 +12,26 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 
 /**
- * @class JwtAuthEntryPoint
- * @description JwtAuthEntryPoint
+ * JWT认证入口点
+ * <p>
+ * 属于api模块jwt包，处理Spring Security认证失败的请求。
+ * 当未认证用户访问受保护资源时，返回401未授权响应。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-05-17 22:43
-*/
+ */
 @Component
 public class JwtAuthEntryPoint implements AuthenticationEntryPoint {
+    /** 日志记录器 */
     private static final Logger logger = LoggerFactory.getLogger(JwtAuthEntryPoint.class);
 
+    /**
+     * 处理认证异常，返回401未授权响应
+     *
+     * @param request       HTTP请求对象
+     * @param response      HTTP响应对象
+     * @param e 认证异常
+     */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
             throws IOException, ServletException {

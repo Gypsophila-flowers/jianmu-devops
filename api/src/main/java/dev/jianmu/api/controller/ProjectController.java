@@ -23,18 +23,24 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
+ * 项目控制器
+ * <p>
+ * 属于api模块controller包，提供项目的创建、更新、删除、启用/禁用、
+ * 触发执行以及Webhook触发器定义查询等核心项目管理功能。
+ * </p>
+ *
  * @author Ethan Liu
- * @class ProjectController
- * @description ProjectController
- * @create 2021-05-14 14:00
  */
 @RestController
 @RequestMapping("projects")
 @Tag(name = "项目API", description = "项目API")
 @SecurityRequirement(name = "bearerAuth")
 public class ProjectController {
+    /** 项目应用服务 */
     private final ProjectApplication projectApplication;
+    /** Git应用服务 */
     private final GitApplication gitApplication;
+    /** 触发器应用服务 */
     private final TriggerApplication triggerApplication;
 
     public ProjectController(ProjectApplication projectApplication, GitApplication gitApplication, TriggerApplication triggerApplication) {
@@ -43,18 +49,35 @@ public class ProjectController {
         this.triggerApplication = triggerApplication;
     }
 
+    /**
+     * 激活项目
+     *
+     * @param projectId 项目ID
+     */
     @PutMapping("/enable/{projectId}")
     @Operation(summary = "激活项目", description = "激活项目")
     public void enable(@PathVariable String projectId) {
         this.projectApplication.switchEnabled(projectId, true);
     }
 
+    /**
+     * 禁用项目
+     *
+     * @param projectId 项目ID
+     */
     @PutMapping("/disable/{projectId}")
     @Operation(summary = "禁用项目", description = "禁用项目")
     public void disable(@PathVariable String projectId) {
         this.projectApplication.switchEnabled(projectId, false);
     }
 
+    /**
+     * 手动触发项目执行
+     *
+     * @param projectId 项目ID
+     * @param dto       项目触发参数DTO
+     * @return 触发结果视图对象，包含触发器ID
+     */
     @PostMapping("/trigger/{projectId}")
     @Operation(summary = "触发项目", description = "触发项目启动")
     public TriggerProjectVo trigger(@Parameter(description = "触发器ID") @PathVariable String projectId, @Valid @RequestBody ProjectTriggeringDto dto) {
@@ -64,6 +87,12 @@ public class ProjectController {
                 .build();
     }
 
+    /**
+     * 通过上传DSL创建项目
+     *
+     * @param dslTextDto DSL文本DTO
+     * @return 项目ID视图对象
+     */
     @PostMapping
     @Operation(summary = "创建项目", description = "上传DSL并创建项目")
     public ProjectIdVo createProject(@RequestBody @Valid DslTextDto dslTextDto) {
@@ -71,6 +100,11 @@ public class ProjectController {
         return ProjectIdVo.builder().id(project.getId()).build();
     }
 
+    /**
+     * 从Git仓库导入DSL创建项目
+     *
+     * @param gitRepoDto Git仓库DTO
+     */
 //    @PostMapping("/import")
 //    @Operation(summary = "导入DSL", description = "导入Git库中的DSL文件创建项目")
     public void importDsl(@RequestBody @Validated(AddGroup.class) GitRepoDto gitRepoDto) {
@@ -78,24 +112,46 @@ public class ProjectController {
         this.projectApplication.importProject(gitRepo, gitRepoDto.getProjectGroupId());
     }
 
+    /**
+     * 更新项目DSL定义
+     *
+     * @param projectId  项目ID
+     * @param dslTextDto DSL文本DTO
+     */
     @PutMapping("/{projectId}")
     @Operation(summary = "更新项目", description = "根据ID更新项目DSL定义")
     public void updateProject(@PathVariable String projectId, @RequestBody @Valid DslTextDto dslTextDto) {
         this.projectApplication.updateProject(projectId, dslTextDto.getDslText(), dslTextDto.getProjectGroupId());
     }
 
+    /**
+     * 同步Git仓库中的DSL文件更新项目
+     *
+     * @param projectId 项目ID
+     */
     @PutMapping("/sync/{projectId}")
     @Operation(summary = "同步DSL", description = "同步Git库中的DSL文件更新项目")
     public void syncProject(@PathVariable String projectId) {
         this.gitApplication.syncGitRepo(projectId);
     }
 
+    /**
+     * 删除项目
+     *
+     * @param projectId 项目ID
+     */
     @DeleteMapping("/{projectId}")
     @Operation(summary = "删除项目", description = "删除项目")
     public void deleteById(@PathVariable String projectId) {
         this.projectApplication.deleteById(projectId);
     }
 
+    /**
+     * 获取项目的Webhook触发器定义
+     *
+     * @param projectId 项目ID
+     * @return 触发器定义视图对象
+     */
     @GetMapping("/{projectId}/trigger_def")
     @Operation(summary = "获取webhook触发器定义")
     public TriggerDefinitionVo findTriggerDef(@PathVariable String projectId) {

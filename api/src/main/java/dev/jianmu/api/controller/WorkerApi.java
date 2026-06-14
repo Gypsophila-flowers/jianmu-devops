@@ -33,20 +33,29 @@ import org.springframework.web.context.request.async.DeferredResult;
 import java.io.IOException;
 
 /**
+ * Worker API控制器
+ * <p>
+ * 属于api模块controller包，为Worker节点提供任务拉取、状态更新、日志写入等核心API接口。
+ * Worker节点通过此控制器与Server端进行通信，完成任务的分发与执行反馈。
+ * </p>
+ *
  * @author Ethan Liu
- * @class WorkerController
- * @description Worker API
- * @create 2021-04-21 14:40
  */
 @RestController
 @RequestMapping("workers")
 @Tag(name = "Worker API", description = "为Worker提供的API")
 public class WorkerApi {
+    /** Worker内部应用服务 */
     private final WorkerInternalApplication workerApplication;
+    /** 延迟结果服务，用于管理Worker长轮询的DeferredResult */
     private final DeferredResultService deferredResultService;
+    /** 节点定义查询API */
     private final NodeDefApi nodeDefApi;
+    /** 存储服务，用于日志读写 */
     private final StorageService storageService;
+    /** 任务实例应用服务 */
     private final TaskInstanceApplication taskInstanceApplication;
+    /** 全局配置属性 */
     private final GlobalProperties globalProperties;
 
     public WorkerApi(WorkerInternalApplication workerApplication,
@@ -64,6 +73,12 @@ public class WorkerApi {
         this.globalProperties = globalProperties;
     }
 
+    /**
+     * Worker注册接口
+     *
+     * @param workerId Worker唯一标识
+     * @param dto      Worker注册信息DTO
+     */
     @PutMapping("{workerId}/join")
     @Operation(summary = "Worker注册接口", description = "Worker注册接口")
     @Parameters({
@@ -82,6 +97,11 @@ public class WorkerApi {
         this.workerApplication.join(worker);
     }
 
+    /**
+     * 通知Worker已上线
+     *
+     * @param workerId Worker唯一标识
+     */
     @PatchMapping("{workerId}/online")
     @Operation(summary = "通知Worker已经Online", description = "通知Worker已经Online")
     @Parameters({
@@ -91,6 +111,11 @@ public class WorkerApi {
         this.workerApplication.online(workerId);
     }
 
+    /**
+     * 通知Worker已离线
+     *
+     * @param workerId Worker唯一标识
+     */
     @PatchMapping("{workerId}/offline")
     @Operation(summary = "通知Worker已经Offline", description = "通知Worker已经Offline")
     @Parameters({
@@ -101,6 +126,11 @@ public class WorkerApi {
     }
 
 
+    /**
+     * Ping Server接口，用于Worker心跳检测
+     *
+     * @param workerId Worker唯一标识
+     */
     @GetMapping("{workerId}/ping")
     @Operation(summary = "ping Server接口", description = "ping Server接口")
     @Parameters({
@@ -109,6 +139,13 @@ public class WorkerApi {
     public void ping(@PathVariable("workerId") String workerId) {
     }
 
+    /**
+     * 拉取Kubernetes任务接口
+     *
+     * @param workerId       Worker唯一标识
+     * @param taskPullingDto 任务拉取参数DTO
+     * @return 延迟响应结果，包含Kubernetes任务单元
+     */
     @GetMapping("kubernetes/{workerId}/tasks")
     @Operation(summary = "拉取kube任务接口", description = "拉取kube任务接口")
     @Parameters({
@@ -123,6 +160,12 @@ public class WorkerApi {
         return deferredResult;
     }
 
+    /**
+     * 拉取任务接口，Worker通过长轮询方式获取待执行任务
+     *
+     * @param workerId Worker唯一标识
+     * @return 延迟响应结果，包含Worker任务视图对象
+     */
     @GetMapping("{workerId}/tasks")
     @Operation(summary = "拉取任务接口", description = "拉取任务接口")
     @Parameters({
@@ -163,6 +206,13 @@ public class WorkerApi {
         return deferredResult;
     }
 
+    /**
+     * 根据业务ID获取任务详情
+     *
+     * @param workerId   Worker唯一标识
+     * @param businessId 任务业务ID
+     * @return Worker任务视图对象
+     */
     @GetMapping("{workerId}/tasks/{businessId}")
     @Operation(summary = "获取任务详情接口", description = "获取任务详情接口")
     @Parameters({
@@ -195,6 +245,11 @@ public class WorkerApi {
         }
     }
 
+    /**
+     * 获取任务认证信息
+     *
+     * @return 认证信息对象
+     */
     private Auth getTaskAuth() {
         var registry = globalProperties.getWorker().getRegistry();
         return Auth.builder()
@@ -204,6 +259,13 @@ public class WorkerApi {
                 .build();
     }
 
+    /**
+     * 监听任务终止接口，Worker通过长轮询方式等待任务终止信号
+     *
+     * @param workerId   Worker唯一标识
+     * @param businessId 任务业务ID
+     * @return 延迟响应结果，任务终止时返回业务ID
+     */
     @PostMapping("{workerId}/tasks/{businessId}")
     @Operation(summary = "获取终止任务接口", description = "获取终止任务接口")
     @Parameters({
@@ -222,6 +284,15 @@ public class WorkerApi {
         return deferredResult;
     }
 
+    /**
+     * 确认接受任务接口，支持死锁重试
+     *
+     * @param response   HTTP响应对象
+     * @param workerId   Worker唯一标识
+     * @param businessId 任务业务ID
+     * @param dto        任务确认DTO
+     * @return Worker任务视图对象
+     */
     @Retryable(
             value = {DeadlockLoserDataAccessException.class, CannotAcquireLockException.class},
             maxAttempts = 5,
@@ -265,6 +336,13 @@ public class WorkerApi {
         }
     }
 
+    /**
+     * 更新任务实例状态接口，支持死锁重试
+     *
+     * @param workerId   Worker唯一标识
+     * @param businessId 任务业务ID
+     * @param dto        任务实例更新DTO
+     */
     @Retryable(
             value = {DeadlockLoserDataAccessException.class, CannotAcquireLockException.class},
             maxAttempts = 5,
@@ -280,6 +358,13 @@ public class WorkerApi {
         this.workerApplication.updateTaskInstance(workerId, businessId, dto.getStatus().name(), dto.getResultFile(), dto.getErrorMsg(), dto.getExitCode());
     }
 
+    /**
+     * 写入任务日志接口
+     *
+     * @param request    HTTP请求对象，包含日志内容
+     * @param workerId   Worker唯一标识
+     * @param businessId 任务业务ID
+     */
     @PostMapping("{workerId}/tasks/{businessId}/logs")
     @Operation(summary = "写入任务日志接口", description = "写入任务日志接口")
     @Parameters({
@@ -302,6 +387,13 @@ public class WorkerApi {
         }
     }
 
+    /**
+     * 实时批量写入任务日志接口
+     *
+     * @param request    HTTP请求对象，包含日志内容
+     * @param workerId   Worker唯一标识
+     * @param businessId 任务业务ID
+     */
     @PostMapping("{workerId}/tasks/{businessId}/logs/batch")
     @Operation(summary = "实时写入任务日志接口", description = "实时写入任务日志接口")
     @Parameters({
@@ -327,6 +419,13 @@ public class WorkerApi {
         }
     }
 
+    /**
+     * 根据触发器ID获取Kubernetes运行中的任务
+     *
+     * @param workerId  Worker唯一标识
+     * @param triggerId 触发器ID
+     * @return Kubernetes任务单元
+     */
     @GetMapping("/kubernetes/{workerId}/tasks/{triggerId}")
     @Operation(summary = "获取k8s运行中任务", description = "获取k8s运行中任务")
     @Parameters({

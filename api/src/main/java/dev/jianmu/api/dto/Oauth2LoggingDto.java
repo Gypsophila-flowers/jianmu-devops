@@ -8,16 +8,19 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
+ * OAuth2登录数据传输对象
+ * <p>
+ * 属于api模块dto包，用于OAuth2第三方登录认证时传递授权码、
+ * 第三方平台类型、回调地址以及Git仓库信息。
+ * </p>
+ *
  * @author huangxi
- * @class Oauth2LoggingDto
- * @description 登录dto
- * @create 2021-06-30 14:08
  */
 @Getter
 @Setter
 public class Oauth2LoggingDto {
     /**
-     * code值
+     * 授权码
      */
     @NotBlank(message = "请输入授权码")
     private String code;
@@ -46,9 +49,9 @@ public class Oauth2LoggingDto {
     private String gitRepoOwner;
 
     /**
-     * 转换type为枚举类型
+     * 转换第三方平台类型为枚举类型
      *
-     * @return
+     * @return 第三方平台类型枚举
      */
     public ThirdPartyTypeEnum thirdPartyType() {
         return ThirdPartyTypeEnum.valueOf(this.thirdPartyType);

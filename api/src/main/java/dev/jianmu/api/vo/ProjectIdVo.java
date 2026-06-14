@@ -5,15 +5,18 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
+ * 项目ID视图对象
+ * <p>
+ * 属于api模块vo包，封装创建项目后返回的项目ID。
+ * </p>
+ *
  * @author laoji
- * @class ProjectIdVo
- * @description 项目id值对象
- * @create 2021-12-18 16:08
  */
 @Getter
 @Builder
 @Schema(description = "项目ID值对象")
 public class ProjectIdVo {
+    /** 项目ID */
     @Schema(description = "项目ID", required = true)
     private final String id;
 }

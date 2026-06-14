@@ -4,14 +4,24 @@ import com.github.pagehelper.Page;
 import com.github.pagehelper.PageInfo;
 
 /**
- * @class PageUtils
- * @description Page工具类
+ * 分页工具类
+ * <p>
+ * 属于api模块vo包，提供PageInfo对象之间的类型转换工具方法，
+ * 用于将领域层分页对象转换为视图层分页对象，保留分页元数据但替换数据列表。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-04-22 11:10
-*/
+ */
 public class PageUtils {
+    /**
+     * 将领域层PageInfo转换为视图层PageInfo，保留分页元数据
+     *
+     * @param pageInfoPo 领域层分页信息
+     * @param <P>        领域对象类型
+     * @param <V>        视图对象类型
+     * @return 视图层分页信息（不含列表数据，需手动设置）
+     */
     public static <P, V> PageInfo<V> pageInfo2PageInfoVo(PageInfo<P> pageInfoPo) {
-        // 创建Page对象，实际上是一个ArrayList类型的集合
         Page<V> page = new Page<>(pageInfoPo.getPageNum(), pageInfoPo.getPageSize());
         page.setTotal(pageInfoPo.getTotal());
         return new PageInfo<>(page);

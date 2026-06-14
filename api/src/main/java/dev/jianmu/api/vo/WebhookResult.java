@@ -6,16 +6,20 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
+ * Webhook触发结果视图对象
+ * <p>
+ * 属于api模块vo包，封装Webhook触发后返回的项目ID和触发器ID。
+ * </p>
+ *
  * @author Daihw
- * @class WebhookResult
- * @description WebhookResult
- * @create 2022/8/15 4:42 下午
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class WebhookResult {
+    /** 项目ID */
     private String projectId;
+    /** 触发器ID */
     private String triggerId;
 }

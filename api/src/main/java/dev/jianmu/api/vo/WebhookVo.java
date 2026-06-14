@@ -7,16 +7,19 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @class WebhookVo
- * @description WebhookVo
+ * Webhook URL视图对象
+ * <p>
+ * 属于api模块vo包，封装项目的Webhook触发URL。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-06-28 16:39
-*/
+ */
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Schema(description = "WebhookVo")
 public class WebhookVo {
+    /** Webhook触发URL */
     private String webhook;
 }

@@ -8,10 +8,12 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
+ * 授权URL获取数据传输对象
+ * <p>
+ * 属于api模块dto包，用于获取OAuth2授权URL时传递第三方平台类型和回调地址。
+ * </p>
+ *
  * @author huangxi
- * @class AuthorizationUrlGettingDto
- * @description 返回授权url的dto
- * @create 2021-06-30 14:08
  */
 @Getter
 @Setter
@@ -30,9 +32,9 @@ public class AuthorizationUrlGettingDto {
     private String redirectUri;
 
     /**
-     * 转换type为枚举类型
+     * 转换第三方平台类型为枚举类型
      *
-     * @return
+     * @return 第三方平台类型枚举
      */
     public ThirdPartyTypeEnum thirdPartyType() {
         return ThirdPartyTypeEnum.valueOf(this.thirdPartyType);

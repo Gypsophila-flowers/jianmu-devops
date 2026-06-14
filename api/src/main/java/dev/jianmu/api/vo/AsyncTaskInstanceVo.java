@@ -12,44 +12,47 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
+ * 异步任务实例视图对象
+ * <p>
+ * 属于api模块vo包，封装异步任务实例的详细信息，包括触发器ID、流程定义信息、
+ * 运行状态、错误处理模式、任务定义引用和任务缓存等。
+ * </p>
+ *
  * @author Ethan Liu
- * @class AsyncTaskInstanceVo
- * @description 异步任务实例Vo
- * @create 2022-04-13 15:17
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Schema(description = "异步任务实例Vo")
 public class AsyncTaskInstanceVo {
-    // ID
+    /** 异步任务实例ID */
     private String id;
-    // 触发器ID
+    /** 触发器ID */
     private String triggerId;
-    // 流程定义唯一引用名称
+    /** 流程定义引用 */
     private String workflowRef;
-    // 流程定义版本
+    /** 流程定义版本 */
     private String workflowVersion;
-    // 流程定义版本
+    /** 流程实例ID */
     private String workflowInstanceId;
-    // 显示名称
+    /** 任务名称 */
     private String name;
-    // 描述
+    /** 任务描述 */
     private String description;
-    // 运行状态
+    /** 任务状态 */
     private TaskStatus status;
-    // 错误处理模式
+    /** 失败处理模式 */
     private FailureMode failureMode = FailureMode.SUSPEND;
-    // 任务定义唯一引用名称
+    /** 异步任务引用 */
     private String asyncTaskRef;
-    // 任务定义类型
+    /** 异步任务类型 */
     private String asyncTaskType;
-    // 完成次数计数，从0开始
+    /** 执行序号 */
     private int serialNo;
-    // 开始时间
+    /** 开始时间 */
     private LocalDateTime startTime;
-    // 结束时间
+    /** 结束时间 */
     private LocalDateTime endTime;
-    // 任务缓存
+    /** 任务缓存列表 */
     private List<TaskCache> taskCaches;
 }

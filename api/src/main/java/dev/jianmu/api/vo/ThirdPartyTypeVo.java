@@ -6,10 +6,13 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
+ * 第三方平台类型视图对象
+ * <p>
+ * 属于api模块vo包，封装当前系统配置的第三方OAuth2平台类型、
+ * 是否启用准入机制以及认证模式信息。
+ * </p>
+ *
  * @author huangxi
- * @class ThirdPartyPlatformVo
- * @description ThirdPartyPlatformVo
- * @create 2022-07-01 10:53
  */
 @Getter
 @Builder

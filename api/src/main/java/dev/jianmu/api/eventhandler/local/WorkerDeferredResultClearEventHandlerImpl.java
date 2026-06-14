@@ -9,14 +9,22 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 /**
+ * Worker延迟结果清理事件处理器（本地实现）
+ * <p>
+ * 属于api模块eventhandler包local子包，当配置jianmu.event.type=local时激活（默认）。
+ * 通过Spring本地事件机制处理，适用于单实例部署场景。
+ * </p>
+ *
  * @author Daihw
- * @class WorkerDeferredResultClearEventHandlerImpl
- * @description WorkerDeferredResultClearEventHandlerImpl
- * @create 2022/11/17 3:32 下午
  */
 @Component
 @ConditionalOnProperty(prefix = "jianmu.event", name = "type", havingValue = "local", matchIfMissing = true)
 public class WorkerDeferredResultClearEventHandlerImpl extends WorkerDeferredResultClearEventHandler {
+    /**
+     * 构造函数
+     *
+     * @param deferredResultService 延迟结果服务
+     */
     public WorkerDeferredResultClearEventHandlerImpl(DeferredResultService deferredResultService) {
         super(deferredResultService);
     }

@@ -6,10 +6,12 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
+ * OAuth2授权URL视图对象
+ * <p>
+ * 属于api模块vo包，封装OAuth2第三方平台的授权URL信息。
+ * </p>
+ *
  * @author huangxi
- * @class AuthorizationUrlVo
- * @description 授权url的vo
- * @create 2021-06-30 14:08
  */
 @Getter
 @Builder

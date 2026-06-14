@@ -13,28 +13,44 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 /**
- * @class GitController
- * @description Git API
+ * Git仓库控制器
+ * <p>
+ * 属于api模块controller包，提供Git仓库的文件列表查询和仓库克隆功能。
+ * 支持通过HTTPS或SSH方式克隆Git仓库，并返回仓库文件结构。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-05-14 11:17
-*/
+ */
 @RestController
 @RequestMapping("git")
 @Tag(name = "Git", description = "Git API")
 @SecurityRequirement(name = "bearerAuth")
 public class GitController {
+    /** Git应用服务 */
     private final GitApplication gitApplication;
 
     public GitController(GitApplication gitApplication) {
         this.gitApplication = gitApplication;
     }
 
+    /**
+     * 查询Git仓库指定目录下的文件列表
+     *
+     * @param dir 目录路径
+     * @return 文件名与是否为目录的映射，true为目录，false为文件
+     */
     @GetMapping("/list")
     @Operation(summary = "返回文件列表", description = "返回文件列表，true为目录，false为文件")
     public Map<String, Boolean> listFiles(@RequestParam("dir") String dir) {
         return this.gitApplication.listFiles(dir);
     }
 
+    /**
+     * 克隆Git仓库
+     *
+     * @param gitRepoDto Git仓库DTO
+     * @return Git仓库视图对象
+     */
     @PostMapping("/clone")
     @Operation(summary = "克隆Git库", description = "克隆Git库并返回文件Map，当使用SSH克隆时必须提供key")
     public GitRepoVo cloneGitRepo(@RequestBody @Valid GitRepoDto gitRepoDto) {

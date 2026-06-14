@@ -9,10 +9,12 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * @class NodeDefVersionListVo
- * @description NodeDefVersionListVo
+ * 节点定义版本列表视图对象
+ * <p>
+ * 属于api模块vo包，封装节点定义的所有版本号列表。
+ * </p>
+ *
  * @author Daihw
- * @create 2022/5/12 4:39 下午
  */
 @Data
 @Builder
@@ -20,6 +22,7 @@ import java.util.List;
 @NoArgsConstructor
 @Schema(description = "节点定义版本列表Vo")
 public class NodeDefVersionListVo {
+    /** 版本号列表 */
     @Schema(required = true, description = "版本列表")
     private List<String> versions;
 }

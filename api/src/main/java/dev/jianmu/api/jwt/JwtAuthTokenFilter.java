@@ -10,20 +10,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
-import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
 /**
+ * JWT认证令牌过滤器
+ * <p>
+ * 属于api模块jwt包，继承OncePerRequestFilter，在每次请求中解析JWT令牌
+ * 并设置Spring Security认证上下文。从请求头Authorization中提取Bearer令牌，
+ * 验证后构建认证信息放入SecurityContext。
+ * </p>
+ *
  * @author Ethan Liu
- * @class JwtAuthTokenFilter
- * @description JwtAuthTokenFilter
- * @create 2021-05-17 20:48
  */
-@Component
 public class JwtAuthTokenFilter extends OncePerRequestFilter {
+    /** JWT令牌提供者 */
     private final JwtProvider jwtProvider;
     private final OAuth2Properties oAuth2Properties;
     private final JwtProperties jwtProperties;
@@ -34,6 +37,15 @@ public class JwtAuthTokenFilter extends OncePerRequestFilter {
         this.jwtProperties = jwtProperties;
     }
 
+    /**
+     * 执行JWT令牌过滤逻辑，解析令牌并设置认证上下文
+     *
+     * @param request     HTTP请求对象
+     * @param response    HTTP响应对象
+     * @param filterChain 过滤器链
+     * @throws ServletException Servlet异常
+     * @throws IOException      IO异常
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -56,6 +68,12 @@ public class JwtAuthTokenFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * 从HTTP请求头中解析JWT令牌
+     *
+     * @param request HTTP请求对象
+     * @return JWT令牌字符串，若不存在则返回null
+     */
     private String parseJwt(HttpServletRequest request) {
         String headerAuth = request.getHeader("Authorization");
 

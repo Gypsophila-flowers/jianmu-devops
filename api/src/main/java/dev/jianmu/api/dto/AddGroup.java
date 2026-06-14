@@ -1,10 +1,13 @@
 package dev.jianmu.api.dto;
 
 /**
- * @class AddGroup
- * @description AddGroup
+ * 新增校验分组接口
+ * <p>
+ * 属于api模块dto包，用于Jakarta Validation的分组校验，
+ * 标记属于新增操作的校验规则。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-04-19 20:38
-*/
+ */
 public interface AddGroup {
 }

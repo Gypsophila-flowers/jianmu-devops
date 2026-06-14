@@ -40,20 +40,30 @@ import java.util.List;
 import java.util.Optional;
 
 /**
+ * OAuth2认证控制器
+ * <p>
+ * 属于api模块controller包，提供OAuth2第三方登录认证功能。
+ * 支持获取授权URL、OAuth2登录认证、第三方平台类型查询等操作，
+ * 并处理准入配置校验、权限映射和登录权限检查等逻辑。
+ * </p>
+ *
  * @author huangxi
- * @class AuthController
- * @description oauth2控制器
- * @create 2021-06-30 14:08
  */
 @RestController
 @RequestMapping("auth/oauth2")
 @Tag(name = "oauth2控制器", description = "oauth2控制器")
 public class OAuth2Controller {
+    /** 用户仓库 */
     private final UserRepository userRepository;
+    /** Spring Security认证提供者 */
     private final AuthenticationProvider authenticationProvider;
+    /** JWT令牌提供者 */
     private final JwtProvider jwtProvider;
+    /** JWT配置属性 */
     private final JwtProperties jwtProperties;
+    /** OAuth2配置属性 */
     private final OAuth2Properties oAuth2Properties;
+    /** 全局配置属性 */
     private final GlobalProperties globalProperties;
 
     public OAuth2Controller(UserRepository userRepository, AuthenticationProvider authenticationProvider, JwtProvider jwtProvider, JwtProperties jwtProperties, OAuth2Properties oAuth2Properties, GlobalProperties globalProperties) {
@@ -66,7 +76,10 @@ public class OAuth2Controller {
     }
 
     /**
-     * 获取授权url
+     * 获取OAuth2授权URL
+     *
+     * @param authorizationUrlGettingDto 授权URL获取参数DTO
+     * @return 授权URL视图对象
      */
     @GetMapping("url")
     @Operation(summary = "获取授权url", description = "获取授权url")
@@ -83,10 +96,10 @@ public class OAuth2Controller {
     }
 
     /**
-     * 获取jwt
+     * OAuth2登录认证，通过授权码获取JWT令牌
      *
-     * @param oauth2LoggingDto
-     * @return
+     * @param oauth2LoggingDto OAuth2登录参数DTO
+     * @return JWT响应对象，包含令牌和用户信息
      */
     @PostMapping("/login")
     public ResponseEntity<JwtResponse> authenticateUser(@RequestBody @Valid Oauth2LoggingDto oauth2LoggingDto) {
@@ -164,9 +177,9 @@ public class OAuth2Controller {
     }
 
     /**
-     * 返回现在允许登录的第三方平台
+     * 获取当前允许登录的第三方平台类型
      *
-     * @return
+     * @return 第三方平台类型视图对象
      */
     @GetMapping("third_party_type")
     public ThirdPartyTypeVo getThirdPartyType() {
@@ -178,7 +191,7 @@ public class OAuth2Controller {
     }
 
     /**
-     * 认证之前
+     * 认证前校验，检查OAuth2是否已配置
      */
     private void beforeAuthenticate() {
         if (this.oAuth2Properties.getGitee() != null
@@ -191,7 +204,7 @@ public class OAuth2Controller {
     }
 
     /**
-     * oauth2是否允许注册
+     * 检查是否允许OAuth2注册
      */
     private void allowOrNotRegistration() {
         if (this.oAuth2Properties.isAllowRegistration()) {
@@ -201,9 +214,9 @@ public class OAuth2Controller {
     }
 
     /**
-     * 是否允许此平台登录
+     * 检查是否允许指定第三方平台登录
      *
-     * @param thirdPartyType
+     * @param thirdPartyType 第三方平台类型
      */
     private void allowThisPlatformLogIn(String thirdPartyType) {
         if (this.oAuth2Properties.getGitee() != null && ThirdPartyTypeEnum.GITEE.name().equals(thirdPartyType)
@@ -216,13 +229,13 @@ public class OAuth2Controller {
     }
 
     /**
-     * 准入配置是否正确
+     * 检查准入配置是否正确
      *
-     * @param accessToken
-     * @param gitRepo
-     * @param gitRepoOwner
-     * @param oAuth2Api
-     * @return
+     * @param accessToken  OAuth2访问令牌
+     * @param gitRepo      Git仓库名称
+     * @param gitRepoOwner Git仓库所有者
+     * @param oAuth2Api    OAuth2 API接口
+     * @return 仓库信息视图对象
      */
     private IRepoVo checkEntry(String accessToken, String gitRepo, String gitRepoOwner, OAuth2Api oAuth2Api) {
         if (StringUtils.hasLength(gitRepo) && StringUtils.hasLength(gitRepoOwner)) {
@@ -241,11 +254,14 @@ public class OAuth2Controller {
     }
 
     /**
-     * 将其他平台的权限映射成内部的权限
+     * 将第三方平台的权限映射为内部权限角色
      *
-     * @param oAuth2Api
-     * @param userInfoVo
-     * @return
+     * @param oAuth2Api    OAuth2 API接口
+     * @param userInfoVo   用户信息视图对象
+     * @param accessToken  OAuth2访问令牌
+     * @param gitRepo      Git仓库名称
+     * @param gitRepoOwner Git仓库所有者
+     * @return 映射后的权限角色
      */
     private JwtSession.Role mappingPermissions(OAuth2Api oAuth2Api, IUserInfoVo userInfoVo, String accessToken, String gitRepo, String gitRepoOwner) {
         List<? extends IRepoMemberVo> repoMembers;
@@ -269,7 +285,12 @@ public class OAuth2Controller {
     }
 
     /**
-     * 检查用户有无登录权限
+     * 检查用户是否有登录权限
+     *
+     * @param thirdPartyType 第三方平台类型
+     * @param accessToken    OAuth2访问令牌
+     * @param userId         用户ID
+     * @param username       用户名
      */
     private void checkLoginPermission(ThirdPartyTypeEnum thirdPartyType, String accessToken, String userId, String username) {
         var allowLogin = this.oAuth2Properties.getAllowLogin();

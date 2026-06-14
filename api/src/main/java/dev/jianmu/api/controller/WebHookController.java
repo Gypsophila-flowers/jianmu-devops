@@ -17,22 +17,32 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 /**
+ * WebHook控制器
+ * <p>
+ * 属于api模块controller包，负责接收外部WebHook请求并触发项目执行。
+ * 支持GET和POST请求，通过URL路径中的项目名称匹配对应的触发器。
+ * </p>
+ *
  * @author Ethan Liu
- * @class WebHookController
- * @description WebHookController
- * @create 2021-06-25 23:04
  */
 @Controller
 @RequestMapping("webhook")
 @Tag(name = "WebHook API", description = "WebHook API")
 public class WebHookController {
+    /** 触发器应用服务 */
     private final TriggerApplication triggerApplication;
 
     public WebHookController(TriggerApplication triggerApplication) {
         this.triggerApplication = triggerApplication;
     }
 
-
+    /**
+     * 接收WebHook请求并触发项目启动
+     *
+     * @param request     HTTP请求对象
+     * @param contentType 请求内容类型
+     * @return Webhook触发结果，包含项目ID和触发器ID
+     */
     @RequestMapping(value = "/**", method = {RequestMethod.GET, RequestMethod.POST})
     @ResponseBody
     @Operation(summary = "触发项目", description = "触发项目启动")

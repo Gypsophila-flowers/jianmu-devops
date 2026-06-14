@@ -8,21 +8,25 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @class LoginDto
- * @description LoginDto
+ * 登录数据传输对象
+ * <p>
+ * 属于api模块dto包，用于用户名密码方式登录时传递认证信息。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-05-18 09:45
-*/
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 @Schema(description = "LoginDto")
 public class LoginDto {
+    /** 用户名 */
     @Schema(required = true)
     @NotBlank(message = "username不能为空")
     private String username;
 
+    /** 密码 */
     @Schema(required = true)
     @NotBlank(message = "password不能为空")
     private String password;

@@ -21,17 +21,24 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
+ * 异步任务实例事件处理器
+ * <p>
+ * 属于api模块eventhandler包，监听异步任务实例的生命周期事件，包括任务激活、
+ * 重试、终止、运行、成功、忽略和挂起等事件。驱动任务实例的创建和流程的推进。
+ * </p>
+ *
  * @author Ethan Liu
- * @class AsyncTaskInstanceEventHandler
- * @description 异步任务事件处理器
- * @create 2022-01-02 14:47
  */
 @Component
 @Slf4j
 public class AsyncTaskInstanceEventHandler {
+    /** 流程实例内部应用服务 */
     private final WorkflowInstanceInternalApplication workflowInstanceInternalApplication;
+    /** 流程定义内部应用服务 */
     private final WorkflowInternalApplication workflowInternalApplication;
+    /** 任务实例内部应用服务 */
     private final TaskInstanceInternalApplication taskInstanceInternalApplication;
+    /** Spring事件发布器 */
     private final ApplicationEventPublisher publisher;
 
     public AsyncTaskInstanceEventHandler(
@@ -46,6 +53,11 @@ public class AsyncTaskInstanceEventHandler {
         this.publisher = publisher;
     }
 
+    /**
+     * 处理异步任务实例聚合根事件，事务提交后发布领域事件
+     *
+     * @param asyncTaskInstance 异步任务实例聚合根
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleAggregateRootEvents(AsyncTaskInstance asyncTaskInstance) {
         log.info("Get AsyncTaskInstance here -------------------------");
@@ -57,6 +69,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务激活事件，创建任务实例，支持死锁重试
+     *
+     * @param event 任务激活事件
+     */
     @Retryable(
             value = {DeadlockLoserDataAccessException.class, CannotAcquireLockException.class},
             maxAttempts = 5,
@@ -82,6 +99,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务重试事件，重新创建任务实例
+     *
+     * @param event 任务重试事件
+     */
     @Async
     @EventListener
     public void handleTaskRetryEvent(TaskRetryEvent event) {
@@ -100,6 +122,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务终止事件，终止指定任务实例
+     *
+     * @param event 任务终止事件
+     */
     @Async
     @EventListener
     public void handleTaskTerminatingEvent(TaskTerminatingEvent event) {
@@ -110,6 +137,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务运行中事件，恢复流程实例执行
+     *
+     * @param event 任务运行中事件
+     */
     @Async
     @EventListener
     public void handleTaskRunningEvent(TaskRunningEvent event) {
@@ -120,6 +152,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务成功事件，驱动流程进入下一节点
+     *
+     * @param event 任务成功事件
+     */
     @Async
     @EventListener
     public void handleTaskSucceededEvent(TaskSucceededEvent event) {
@@ -136,6 +173,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务忽略事件，驱动流程进入下一节点
+     *
+     * @param event 任务忽略事件
+     */
     @Async
     @EventListener
     public void handleTaskIgnoredEvent(TaskIgnoredEvent event) {
@@ -152,6 +194,11 @@ public class AsyncTaskInstanceEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理任务挂起事件，挂起流程实例
+     *
+     * @param event 任务挂起事件
+     */
     @Async
     @EventListener
     public void handleTaskSuspendedEvent(TaskSuspendedEvent event) {

@@ -9,19 +9,31 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * @class WorkerInterceptor
- * @description WorkerInterceptor
+ * Worker认证拦截器
+ * <p>
+ * 属于api模块interceptor包，拦截Worker API请求，验证X-Jianmu-Token请求头
+ * 是否与配置的Worker密钥匹配，不匹配则返回403禁止访问。
+ * </p>
+ *
  * @author Daihw
- * @create 2022/5/26 3:49 下午
  */
 @Component
 public class WorkerInterceptor implements HandlerInterceptor {
+    /** 全局配置属性 */
     private final GlobalProperties globalProperties;
 
     public WorkerInterceptor(GlobalProperties globalProperties) {
         this.globalProperties = globalProperties;
     }
 
+    /**
+     * 请求预处理，验证Worker Token
+     *
+     * @param request  HTTP请求对象
+     * @param response HTTP响应对象
+     * @param handler  处理器对象
+     * @return Token验证通过返回true，否则返回false并设置403状态码
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String token = request.getHeader("X-Jianmu-Token");

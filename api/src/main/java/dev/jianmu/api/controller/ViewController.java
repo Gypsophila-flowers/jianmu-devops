@@ -40,26 +40,42 @@ import java.util.stream.Collectors;
 import static dev.jianmu.application.service.ProjectGroupApplication.DEFAULT_PROJECT_GROUP_NAME;
 
 /**
+ * 视图查询控制器
+ * <p>
+ * 属于api模块controller包，为前端页面提供各类数据查询接口。
+ * 包括项目列表/详情、流程实例、任务实例、节点定义、命名空间、
+ * 日志订阅/下载、项目缓存、项目组等全面的只读查询功能。
+ * </p>
+ *
  * @author Ethan Liu
- * @class ProjectViewController
- * @description ProjectViewController
- * @create 2021-06-04 17:23
  */
 @RestController
 @RequestMapping("view")
 @Tag(name = "查询API", description = "查询API")
 public class ViewController {
+    /** 项目应用服务 */
     private final ProjectApplication projectApplication;
+    /** 触发器应用服务 */
     private final TriggerApplication triggerApplication;
+    /** 异步任务实例应用服务 */
     private final AsyncTaskInstanceApplication asyncTaskInstanceApplication;
+    /** 节点库应用服务 */
     private final HubApplication hubApplication;
+    /** 密钥应用服务 */
     private final SecretApplication secretApplication;
+    /** 流程实例应用服务 */
     private final WorkflowInstanceApplication instanceApplication;
+    /** 任务实例应用服务 */
     private final TaskInstanceApplication taskInstanceApplication;
+    /** 参数应用服务 */
     private final ParameterApplication parameterApplication;
+    /** 存储服务，用于日志读写 */
     private final StorageService storageService;
+    /** 项目组应用服务 */
     private final ProjectGroupApplication projectGroupApplication;
+    /** 缓存应用服务 */
     private final CacheApplication cacheApplication;
+    /** 流程定义内部应用服务 */
     private final WorkflowInternalApplication workflowInternalApplication;
 
     public ViewController(
@@ -90,12 +106,23 @@ public class ViewController {
         this.workflowInternalApplication = workflowInternalApplication;
     }
 
+    /**
+     * 获取参数类型枚举列表
+     *
+     * @return 参数类型数组
+     */
     @GetMapping("/parameters/types")
     @Operation(summary = "参数类型获取接口", description = "参数类型获取接口")
     public Parameter.Type[] getTypes() {
         return Parameter.Type.values();
     }
 
+    /**
+     * 获取项目的WebHook URL
+     *
+     * @param projectId 项目ID
+     * @return Webhook视图对象
+     */
     @GetMapping("/trigger/webhook/{projectId}")
     @ResponseBody
     @Operation(summary = "获取WebHook Url", description = "获取WebHook Url")
@@ -104,12 +131,23 @@ public class ViewController {
         return WebhookVo.builder().webhook(webhook).build();
     }
 
+    /**
+     * 查询触发事件详情
+     *
+     * @param triggerId 触发器ID
+     * @return 触发事件对象
+     */
     @GetMapping("/trigger_events/{triggerId}")
     @Operation(summary = "查询触发事件", description = "查询触发事件")
     public TriggerEvent findTriggerEvent(@PathVariable String triggerId) {
         return this.triggerApplication.findTriggerEvent(triggerId);
     }
 
+    /**
+     * 查询所有密钥命名空间列表
+     *
+     * @return 命名空间列表视图对象
+     */
     @GetMapping("/namespaces")
     @Operation(summary = "查询命名空间列表", description = "查询命名空间列表")
     public NameSpacesVo findAllNamespace() {
@@ -121,12 +159,24 @@ public class ViewController {
                 .build();
     }
 
+    /**
+     * 根据名称查询命名空间详情
+     *
+     * @param name 命名空间名称
+     * @return 命名空间对象
+     */
     @GetMapping("/namespaces/{name}")
     @Operation(summary = "查询命名空间详情", description = "查询命名空间详情")
     public Namespace findByName(@PathVariable String name) {
         return this.secretApplication.findByName(name).orElseThrow(() -> new DataNotFoundException("未找到该命名空间"));
     }
 
+    /**
+     * 查询指定命名空间下的键名列表
+     *
+     * @param name 命名空间名称
+     * @return 键名列表
+     */
     @GetMapping("/namespaces/{name}/keys")
     @Operation(summary = "查询键值对列表", description = "查询键值对列表")
     public List<String> findAll(@PathVariable String name) {
@@ -134,6 +184,12 @@ public class ViewController {
         return kvs.stream().map(KVPair::getKey).collect(Collectors.toList());
     }
 
+    /**
+     * 分页查询节点定义列表
+     *
+     * @param dto 节点定义查询参数DTO
+     * @return 节点定义分页信息
+     */
     @GetMapping("/nodes")
     @Operation(summary = "分页查询节点定义列表", description = "分页查询节点定义列表")
     public PageInfo<NodeDefVo> findNodeAll(NodeDefViewingDto dto) {
@@ -169,6 +225,13 @@ public class ViewController {
         return newPage;
     }
 
+    /**
+     * 根据所有者引用和节点引用获取节点定义
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     * @return 节点定义视图对象
+     */
     @GetMapping("nodes/{ownerRef}/{ref}")
     @Operation(summary = "获取节点定义", description = "获取节点定义")
     public NodeDefVo findNode(@PathVariable String ownerRef, @PathVariable String ref) {
@@ -194,6 +257,13 @@ public class ViewController {
         }).orElseThrow(() -> new DataNotFoundException("未找到该节点"));
     }
 
+    /**
+     * 获取节点定义的版本列表
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     * @return 节点定义版本列表视图对象
+     */
     @GetMapping("nodes/{ownerRef}/{ref}/versions")
     @Operation(summary = "获取节点定义版本列表", description = "获取节点定义版本列表")
     public NodeDefVersionListVo findNodeVersions(@PathVariable String ownerRef, @PathVariable String ref) {
@@ -204,6 +274,14 @@ public class ViewController {
                 .build();
     }
 
+    /**
+     * 获取指定版本的节点定义
+     *
+     * @param ownerRef 节点所有者引用
+     * @param ref      节点引用
+     * @param version  版本号
+     * @return 节点定义版本视图对象
+     */
     @GetMapping("nodes/{ownerRef}/{ref}/versions/{version}")
     @Operation(summary = "获取节点定义版本", description = "获取节点定义版本")
     public NodeDefVersionVo findNodeVersions(@PathVariable String ownerRef, @PathVariable String ref, @PathVariable String version) {
@@ -223,6 +301,11 @@ public class ViewController {
                 .orElseThrow(() -> new DataNotFoundException("未找到节点定义版本: " + ownerRef + "/" + ref + ":" + version));
     }
 
+    /**
+     * 查询所有项目列表（含最新运行状态）
+     *
+     * @return 项目视图对象列表
+     */
     @GetMapping("/projects")
     @Operation(summary = "查询项目列表", description = "查询项目列表")
     public List<ProjectVo> findAll() {
@@ -256,6 +339,12 @@ public class ViewController {
                 })).collect(Collectors.toList());
     }
 
+    /**
+     * 获取项目详情
+     *
+     * @param projectId 项目ID
+     * @return 项目详情视图对象
+     */
     @GetMapping("/projects/{projectId}")
     @Operation(summary = "获取项目详情", description = "获取项目详情")
     public ProjectDetailVo getProject(@PathVariable String projectId) {
@@ -268,12 +357,25 @@ public class ViewController {
         return projectVo;
     }
 
+    /**
+     * 跳转至Git仓库页面
+     *
+     * @param gitRepoId Git仓库ID
+     * @param response  HTTP响应对象
+     * @throws IOException 重定向异常
+     */
     @GetMapping("/repo/{gitRepoId}")
     public void gotoRepo(@PathVariable String gitRepoId, HttpServletResponse response) throws IOException {
         var repo = this.projectApplication.findGitRepoById(gitRepoId);
         response.sendRedirect(repo.getUri());
     }
 
+    /**
+     * 根据流程引用查询流程实例列表
+     *
+     * @param workflowRef 流程定义引用
+     * @return 流程实例视图对象列表
+     */
     @GetMapping("/workflow_instances/{workflowRef}")
     @Operation(summary = "根据workflowRef查询流程实例列表", description = "根据workflowRef查询流程实例列表")
     public List<WorkflowInstanceVo> findByWorkflowRef(@PathVariable String workflowRef) {
@@ -281,6 +383,13 @@ public class ViewController {
         return WorkflowInstanceMapper.INSTANCE.toWorkflowInstanceVoList(instances);
     }
 
+    /**
+     * 根据流程引用分页查询流程实例列表
+     *
+     * @param workflowRef 流程定义引用
+     * @param pageDto     分页参数DTO
+     * @return 流程实例分页信息
+     */
     @GetMapping("/workflow_instances/pages/{workflowRef}")
     @Operation(summary = "根据workflowRef分页查询流程实例列表", description = "根据workflowRef分页查询流程实例列表")
     public PageInfo<WorkflowInstanceVo> findPageByWorkflowRef(@PathVariable String workflowRef, PageDto pageDto) {
@@ -293,6 +402,12 @@ public class ViewController {
         return pageInfo;
     }
 
+    /**
+     * 根据触发器ID查询流程实例
+     *
+     * @param triggerId 触发器ID
+     * @return 流程实例视图对象
+     */
     @GetMapping("/workflow_instance/{triggerId}")
     @Operation(summary = "根据triggerId查询流程实例", description = "根据triggerId查询流程实例")
     public WorkflowInstanceVo findByTriggerId(@PathVariable String triggerId) {
@@ -301,6 +416,13 @@ public class ViewController {
         return WorkflowInstanceMapper.INSTANCE.toWorkflowInstanceVo(instance);
     }
 
+    /**
+     * 根据引用和版本获取流程定义
+     *
+     * @param ref     流程定义引用
+     * @param version 版本号
+     * @return 流程定义视图对象
+     */
     @GetMapping("/workflow/{ref}/{version}")
     @Operation(summary = "获取流程定义", description = "获取流程定义")
     public WorkflowVo findByRefAndVersion(@PathVariable String ref, @PathVariable String version) {
@@ -308,6 +430,12 @@ public class ViewController {
         return WorkflowMapper.INSTANCE.toWorkflowVo(workflow);
     }
 
+    /**
+     * 根据触发器ID查询异步任务实例列表
+     *
+     * @param triggerId 触发器ID
+     * @return 异步任务实例视图对象列表
+     */
     @GetMapping("/async_task_instances/{triggerId}")
     @Operation(summary = "异步任务实例列表接口", description = "异步任务实例列表接口")
     public List<AsyncTaskInstanceVo> findAsyncTasksByTriggerId(@PathVariable String triggerId) {
@@ -327,6 +455,12 @@ public class ViewController {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 根据异步任务实例业务ID查询任务实例列表
+     *
+     * @param businessId 异步任务实例业务ID
+     * @return 任务实例视图对象列表
+     */
     @GetMapping("/v2/task_instances/{businessId}")
     @Operation(summary = "任务实例列表接口", description = "根据异步任务实例ID查询")
     public List<TaskInstanceVo> findByBusinessId(@PathVariable String businessId) {
@@ -346,6 +480,12 @@ public class ViewController {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 根据实例ID查询任务实例详情
+     *
+     * @param instanceId 任务实例ID
+     * @return 任务实例视图对象
+     */
     @GetMapping("/task_instance/{instanceId}")
     @Operation(summary = "任务实例详情接口", description = "任务实例详情接口")
     public TaskInstanceVo findById(@PathVariable String instanceId) {
@@ -354,6 +494,12 @@ public class ViewController {
         return TaskInstanceMapper.INSTANCE.toTaskInstanceVo(taskInstance);
     }
 
+    /**
+     * 查询任务实例的参数列表
+     *
+     * @param instanceId 任务实例ID
+     * @return 实例参数视图对象列表
+     */
     @GetMapping("/task_instance/{instanceId}/parameters")
     @Operation(summary = "查询任务实例参数接口", description = "查询任务实例参数接口")
     public List<InstanceParameterVo> findParameters(@PathVariable String instanceId) {
@@ -381,6 +527,12 @@ public class ViewController {
                 }).collect(Collectors.toList());
     }
 
+    /**
+     * 获取任务日志文件（已废弃，支持Range分段获取）
+     *
+     * @param logId 日志ID
+     * @return 文件系统资源响应
+     */
     @GetMapping("/logs/{logId}")
     @Operation(summary = "日志获取接口", description = "日志获取接口,可以使用Range方式分段获取", deprecated = true)
     public ResponseEntity<FileSystemResource> getLog(@PathVariable String logId) {
@@ -398,30 +550,64 @@ public class ViewController {
         }
     }
 
+    /**
+     * 通过SSE方式订阅任务日志
+     *
+     * @param logId 日志ID
+     * @param dto   日志订阅参数DTO
+     * @return SSE发射器
+     */
     @GetMapping(path = "/logs/task/subscribe/{logId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(summary = "任务日志订阅接口", description = "任务日志订阅接口,可以使用SSE方式订阅最新日志")
     public SseEmitter streamSseTaskLog(@PathVariable String logId, @Valid LogSubscribingDto dto) {
         return this.storageService.readLog(logId, dto.getSize(), true);
     }
 
+    /**
+     * 通过SSE方式订阅流程日志
+     *
+     * @param logId 日志ID
+     * @param dto   日志订阅参数DTO
+     * @return SSE发射器
+     */
     @GetMapping(path = "/logs/workflow/subscribe/{logId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(summary = "流程日志订阅接口", description = "流程日志订阅接口,可以使用SSE方式订阅最新日志")
     public SseEmitter streamSseWorkflowLog(@PathVariable String logId, @Valid LogSubscribingDto dto) {
         return this.storageService.readLog(logId, dto.getSize(), false);
     }
 
+    /**
+     * 随机获取任务日志
+     *
+     * @param logId 日志ID
+     * @param dto   日志随机获取参数DTO
+     * @return 日志视图对象列表
+     */
     @GetMapping(path = "/logs/task/random/{logId}")
     @Operation(summary = "任务日志随机获取接口", description = "任务日志随机获取接口")
     public List<LogVo> loadMoreTaskLog(@PathVariable String logId, @Valid LogRandomSubscribingDto dto) {
         return this.storageService.randomReadLog(logId, dto.getLine(), dto.getSize(), true);
     }
 
+    /**
+     * 随机获取流程日志
+     *
+     * @param logId 日志ID
+     * @param dto   日志随机获取参数DTO
+     * @return 日志视图对象列表
+     */
     @GetMapping(path = "/logs/workflow/random/{logId}")
     @Operation(summary = "流程日志随机获取接口", description = "流程日志随机获取接口")
     public List<LogVo> loadMoreWorkflowLog(@PathVariable String logId, @Valid LogRandomSubscribingDto dto) {
         return this.storageService.randomReadLog(logId, dto.getLine(), dto.getSize(), false);
     }
 
+    /**
+     * 下载任务日志文件
+     *
+     * @param response HTTP响应对象
+     * @param logId    日志ID
+     */
     @GetMapping(path = "/logs/task/download/{logId}")
     @Operation(summary = "任务日志下载接口", description = "任务日志下载接口")
     public void downloadTaskFile(HttpServletResponse response, @PathVariable("logId") String logId) {
@@ -438,6 +624,12 @@ public class ViewController {
         }
     }
 
+    /**
+     * 下载流程日志文件
+     *
+     * @param response HTTP响应对象
+     * @param logId    日志ID
+     */
     @GetMapping(path = "/logs/workflow/download/{logId}")
     @Operation(summary = "流程日志下载接口", description = "流程日志下载接口")
     public void downloadWorkflowFile(HttpServletResponse response, @PathVariable("logId") String logId) {
@@ -454,6 +646,12 @@ public class ViewController {
         }
     }
 
+    /**
+     * 获取流程日志文件（已废弃，支持Range分段获取）
+     *
+     * @param logId 日志ID
+     * @return 文件系统资源响应
+     */
     @GetMapping("/logs/workflow/{logId}")
     @Operation(summary = "流程日志获取接口", description = "流程日志获取接口,可以使用Range方式分段获取", deprecated = true)
     public ResponseEntity<FileSystemResource> getWorkflowLog(@PathVariable String logId) {
@@ -471,6 +669,12 @@ public class ViewController {
         }
     }
 
+    /**
+     * 分页查询项目列表（V2版本，含运行状态和缓存信息）
+     *
+     * @param dto 项目查询参数DTO
+     * @return 项目视图对象分页信息
+     */
     @GetMapping("/v2/projects")
     @Operation(summary = "查询项目列表", description = "查询项目列表")
     public PageInfo<ProjectVo> findProjectPage(@Valid ProjectViewingDto dto) {
@@ -512,6 +716,12 @@ public class ViewController {
         return pageInfo;
     }
 
+    /**
+     * 获取项目缓存列表
+     *
+     * @param workflowRef 流程定义引用
+     * @return 项目缓存视图对象列表
+     */
     @PostMapping("/caches/{workflowRef}")
     @Operation(summary = "获取项目缓存", description = "获取项目缓存")
     public List<ProjectCacheVo> getProjectCache(@PathVariable String workflowRef) {
@@ -546,6 +756,12 @@ public class ViewController {
                 }).collect(Collectors.toList());
     }
 
+    /**
+     * 获取异步任务实例的缓存列表
+     *
+     * @param asyncTaskId 异步任务实例ID
+     * @return 节点缓存视图对象列表
+     */
     @PostMapping("/caches/async_task_instances/{asyncTaskId}")
     @Operation(summary = "获取任务缓存", description = "获取任务缓存")
     public List<NodeCacheVo> getAsyncTaskCache(@PathVariable String asyncTaskId) {
@@ -571,6 +787,12 @@ public class ViewController {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 根据ID列表查询项目列表
+     *
+     * @param dto 项目ID查询参数DTO
+     * @return 项目视图对象列表
+     */
     @GetMapping("/v2/projects/ids")
     @Operation(summary = "通过id查询项目列表", description = "通过id查询项目列表")
     public List<ProjectVo> findProjectByIds(@Valid ProjectViewingIdsDto dto) {
@@ -599,6 +821,11 @@ public class ViewController {
         }).collect(Collectors.toList());
     }
 
+    /**
+     * 查询所有项目组列表
+     *
+     * @return 项目组视图对象列表
+     */
     @GetMapping("/projects/groups")
     @Operation(summary = "查询项目组列表", description = "查询项目组列表")
     public List<ProjectGroupVo> findProjectGroupPage() {
@@ -618,6 +845,12 @@ public class ViewController {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 查询项目组详情
+     *
+     * @param projectGroupId 项目组ID
+     * @return 项目组视图对象
+     */
     @GetMapping("/projects/groups/{projectGroupId}")
     @Operation(summary = "查询项目组详情", description = "查询项目组详情")
     public ProjectGroupVo findProjectDetail(@PathVariable String projectGroupId) {

@@ -18,17 +18,25 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
+ * 流程定义事件处理器
+ * <p>
+ * 属于api模块eventhandler包，监听流程定义相关事件，包括节点激活、
+ * 异步任务激活、节点成功、节点跳过和流程结束等事件。
+ * 驱动流程节点的执行和状态流转。
+ * </p>
+ *
  * @author Ethan Liu
- * @class AsyncTaskInstanceEventHandler
- * @description AsyncTaskInstanceEventHandler
- * @create 2022-01-01 10:45
  */
 @Component
 @Slf4j
 public class WorkflowEventHandler {
+    /** 流程定义内部应用服务 */
     private final WorkflowInternalApplication workflowInternalApplication;
+    /** 流程实例内部应用服务 */
     private final WorkflowInstanceInternalApplication workflowInstanceInternalApplication;
+    /** 异步任务实例内部应用服务 */
     private final AsyncTaskInstanceInternalApplication asyncTaskInstanceInternalApplication;
+    /** Spring事件发布器 */
     private final ApplicationEventPublisher publisher;
 
     public WorkflowEventHandler(
@@ -43,6 +51,11 @@ public class WorkflowEventHandler {
         this.publisher = publisher;
     }
 
+    /**
+     * 处理流程定义聚合根事件，事务提交后发布领域事件
+     *
+     * @param workflow 流程定义聚合根
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleProcessEvents(Workflow workflow) {
         log.info("Get Workflow Events here -------------------------");
@@ -54,6 +67,11 @@ public class WorkflowEventHandler {
         log.info("-----------------------------------------------------");
     }
 
+    /**
+     * 处理流程异常事件，事务回滚时终止流程实例
+     *
+     * @param event 流程异常事件
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
     public void handleWorkflowException(WorkflowErrorEvent event) {
         log.info("Get WorkflowErrorEvent here, because something wrong -------------------------");
@@ -61,6 +79,11 @@ public class WorkflowEventHandler {
         this.workflowInstanceInternalApplication.terminateByTriggerId(event.getTriggerId());
     }
 
+    /**
+     * 处理流程启动事件
+     *
+     * @param event 流程启动事件
+     */
     @EventListener
     public void handleWorkflowStartEvent(WorkflowStartEvent event) {
         MDC.put("triggerId", event.getTriggerId());
@@ -69,6 +92,11 @@ public class WorkflowEventHandler {
         log.info("handle WorkflowStartEvent end-----------------------------------------------------");
     }
 
+    /**
+     * 处理节点激活事件，激活流程节点
+     *
+     * @param event 节点激活事件
+     */
     @Async
     @EventListener
     public void handleNodeActivatingEvent(NodeActivatingEvent event) {
@@ -87,6 +115,11 @@ public class WorkflowEventHandler {
         log.info("handle NodeActivatingEvent end-----------------------------------------------------");
     }
 
+    /**
+     * 处理异步任务激活事件，激活异步任务实例
+     *
+     * @param event 异步任务激活事件
+     */
     @Async
     @EventListener
     public void handleAsyncTaskActivatingEvent(AsyncTaskActivatingEvent event) {
@@ -105,6 +138,11 @@ public class WorkflowEventHandler {
         log.info("handle AsyncTaskActivatingEvent end-----------------------------------------------------");
     }
 
+    /**
+     * 处理节点成功事件，通知异步任务实例节点执行成功
+     *
+     * @param event 节点成功事件
+     */
     @Async
     @EventListener
     public void handleNodeSucceedEvent(NodeSucceedEvent event) {
@@ -115,6 +153,11 @@ public class WorkflowEventHandler {
         log.info("handle NodeSucceedEvent end-----------------------------------------------------");
     }
 
+    /**
+     * 处理节点跳过事件，跳过指定节点
+     *
+     * @param event 节点跳过事件
+     */
     @Async
     @EventListener
     public void handleNodeSkipEvent(NodeSkipEvent event) {
@@ -132,6 +175,11 @@ public class WorkflowEventHandler {
         log.info("handle NodeSkipEvent end-----------------------------------------------------");
     }
 
+    /**
+     * 处理流程结束事件，结束流程实例
+     *
+     * @param event 流程结束事件
+     */
     @Async
     @EventListener
     public void handleWorkflowEndEvent(WorkflowEndEvent event) {

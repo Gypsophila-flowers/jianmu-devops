@@ -8,10 +8,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @class LogSubscribingDto
- * @description LogSubscribingDto
+ * 日志订阅数据传输对象
+ * <p>
+ * 属于api模块dto包，用于SSE方式订阅日志时传递日志读取大小参数。
+ * </p>
+ *
  * @author Daihw
- * @create 2022/5/30 3:44 下午
  */
 @Data
 @AllArgsConstructor
@@ -19,6 +21,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @Schema(description = "LogSubscribingDto")
 public class LogSubscribingDto {
+    /** 日志读取大小 */
     @NotNull(message = "参数size不能为空")
     private Integer size;
 }

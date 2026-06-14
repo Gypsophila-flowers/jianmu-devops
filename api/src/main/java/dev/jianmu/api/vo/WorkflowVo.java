@@ -11,30 +11,33 @@ import lombok.NoArgsConstructor;
 import java.util.Set;
 
 /**
- * @class WorkflowVo
- * @description WorkflowVo
+ * 流程定义视图对象
+ * <p>
+ * 属于api模块vo包，封装流程定义的完整信息，包括名称、引用、类型、
+ * 版本、节点列表、全局参数和DSL原始文本等。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-10-31 14:40
-*/
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Schema(description = "流程定义VO")
 public class WorkflowVo {
-    // 显示名称
+    /** 流程名称 */
     private String name;
-    // 唯一引用名称
+    /** 流程定义引用 */
     private String ref;
-    // 类型
+    /** 流程类型 */
     private Workflow.Type type;
-    // 描述
+    /** 流程描述 */
     private String description;
-    // 版本
+    /** 流程版本 */
     private String version;
-    // Node列表
+    /** 节点集合 */
     private Set<Node> nodes;
-    // 全局参数
+    /** 全局参数集合 */
     private Set<GlobalParameter> globalParameters;
-    // DSL原始内容
+    /** DSL原始文本 */
     private String dslText;
 }

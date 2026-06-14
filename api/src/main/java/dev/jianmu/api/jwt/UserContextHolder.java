@@ -12,10 +12,21 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
+/**
+ * 用户上下文持有者
+ * <p>
+ * 属于api模块jwt包，提供从当前HTTP请求中提取JWT令牌并解析为用户会话信息的能力。
+ * 通过请求上下文获取Authorization头中的JWT令牌，解析后返回JwtSession对象。
+ * </p>
+ *
+ * @author Ethan Liu
+ */
 @Component
 public class UserContextHolder {
+    /** JSON对象映射器 */
     private final static ObjectMapper mapper = new ObjectMapper();
 
+    /** JWT配置属性 */
     private final JwtProperties jwtProperties;
 
     public UserContextHolder(JwtProperties jwtProperties) {
@@ -23,9 +34,13 @@ public class UserContextHolder {
     }
 
     /**
-     * 获取用户
+     * 获取当前请求的用户会话信息
+     * <p>
+     * 从HTTP请求头中提取JWT令牌，解析其中的Subject获取用户会话。
+     * </p>
      *
-     * @return
+     * @return 当前用户的JWT会话信息
+     * @throws JsonParseException JSON解析异常
      */
     public JwtSession getSession() {
         String jwt = (((ServletRequestAttributes) Objects.requireNonNull(RequestContextHolder.getRequestAttributes()))

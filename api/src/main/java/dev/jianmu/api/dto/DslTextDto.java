@@ -8,20 +8,25 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @class DslTextDto
- * @description DslTextDto
+ * DSL文本数据传输对象
+ * <p>
+ * 属于api模块dto包，用于创建和更新项目时传递DSL流程定义文本。
+ * 包含DSL内容和项目组ID。
+ * </p>
+ *
  * @author Ethan Liu
- * @create 2021-04-26 17:13
-*/
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 @Schema(description = "Dsl文本Dto")
 public class DslTextDto {
+    /** DSL流程定义文本内容 */
     @Schema(required = true)
     @NotBlank(message = "Dsl内容不能为空")
     private String dslText;
+    /** 项目组ID */
     @NotBlank(message = "项目组ID不能为空")
     @Schema(description = "项目组ID")
     private String projectGroupId;
